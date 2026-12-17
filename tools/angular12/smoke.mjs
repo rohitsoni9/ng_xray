@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert';
 import { execFileSync } from 'node:child_process';
-import { cpSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { cpSync, mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
@@ -14,7 +14,7 @@ const tarball = process.argv[2];
 if (!tarball) {
   throw new Error('Pass the ng-xray-vision npm tarball as the first argument.');
 }
-const scratch = mkdtempSync(join(tmpdir(), 'ng-xray-angular12-smoke-'));
+const scratch = realpathSync(mkdtempSync(join(tmpdir(), 'ng-xray-angular12-smoke-')));
 const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm';
 
 function startServer(root) {
