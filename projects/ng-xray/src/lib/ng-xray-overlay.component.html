@@ -1,7 +1,7 @@
-@if (hasTarget() && registry.isInspecting()) {
+<ng-container *ngIf="hasTarget && registry.isInspecting()">
   <div class="outline" aria-hidden="true"></div>
-  <section class="tooltip" [class.locked]="locked()" aria-label="ng-xray inspection result">
-    @if (registry.activeMatch(); as match) {
+  <section class="tooltip" [class.locked]="locked" aria-label="ng-xray inspection result">
+    <ng-container *ngIf="registry.activeMatch() as match; else noMatch">
       <div class="request">
         <strong class="method">{{ match.method }}</strong>
         <span class="endpoint" [title]="match.url">{{ endpoint(match.url) }}</span>
@@ -10,57 +10,53 @@
         </span>
       </div>
       <div class="path">
-        @if (copyStatus() === 'manual') {
-          <input class="manual-path" aria-label="JSON path" [value]="match.jsonPath" readonly />
-        } @else {
-          <code>{{ match.jsonPath }}</code>
-        }
-        @if (locked()) {
-          <button type="button" (click)="copyPath(match)">Copy</button>
-        }
+        <input
+          *ngIf="copyStatus === 'manual'; else pathText"
+          class="manual-path"
+          aria-label="JSON path"
+          [value]="match.jsonPath"
+          readonly
+        />
+        <ng-template #pathText
+          ><code>{{ match.jsonPath }}</code></ng-template
+        >
+        <button *ngIf="locked" type="button" (click)="copyPath(match)">Copy</button>
       </div>
       <div class="value" [title]="match.matchedValue">{{ match.matchedValue }}</div>
-      @if (locked() && matches.length > 1) {
-        <div class="match-navigation">
-          <button
-            type="button"
-            aria-label="Previous match"
-            [disabled]="matchIndex === 0"
-            (click)="selectMatch(matchIndex - 1)"
-          >
-            Previous
-          </button>
-          <span aria-live="polite">Match {{ matchIndex + 1 }} of {{ matches.length }}</span>
-          <button
-            type="button"
-            aria-label="Next match"
-            [disabled]="matchIndex === matches.length - 1"
-            (click)="selectMatch(matchIndex + 1)"
-          >
-            Next
-          </button>
-        </div>
-      }
-      @if (copyStatus() === 'copied') {
-        <div role="status">Copied</div>
-      } @else if (copyStatus() === 'manual') {
-        <div role="status">Copy the selected path using your browser's copy command.</div>
-      }
-    } @else {
-      <div>No matching API value</div>
-    }
+      <div *ngIf="locked && matches.length > 1" class="match-navigation">
+        <button
+          type="button"
+          aria-label="Previous match"
+          [disabled]="matchIndex === 0"
+          (click)="selectMatch(matchIndex - 1)"
+        >
+          Previous
+        </button>
+        <span aria-live="polite">Match {{ matchIndex + 1 }} of {{ matches.length }}</span>
+        <button
+          type="button"
+          aria-label="Next match"
+          [disabled]="matchIndex === matches.length - 1"
+          (click)="selectMatch(matchIndex + 1)"
+        >
+          Next
+        </button>
+      </div>
+      <div *ngIf="copyStatus === 'copied'" role="status">Copied</div>
+      <div *ngIf="copyStatus === 'manual'" role="status">
+        Copy the selected path using your browser's copy command.
+      </div>
+    </ng-container>
+    <ng-template #noMatch><div>No matching API value</div></ng-template>
     <footer>
       <span
         >Route <code>{{ registry.currentRoute() }}</code></span
       >
-      @if (locked()) {
-        <button type="button" (click)="unlock()">Unlock</button>
-      } @else {
-        <span>Click or tap to lock</span>
-      }
+      <button *ngIf="locked; else lockHint" type="button" (click)="unlock()">Unlock</button>
+      <ng-template #lockHint><span>Click or tap to lock</span></ng-template>
     </footer>
   </section>
-}
+</ng-container>
 <button
   type="button"
   class="pill"

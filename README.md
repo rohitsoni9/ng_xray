@@ -2,7 +2,7 @@
 
 **Trace rendered Angular text back to its API response.**
 
-ng-xray is a runtime inspector for standalone Angular 18+ apps, packaged on npm as `ng-xray-vision`. Hover over a value to see the HTTP method, endpoint, status, latency, JSON path, and active route. The overlay mounts automatically from your app providers.
+ng-xray is a runtime inspector for Angular 12+ apps, packaged on npm as `ng-xray-vision`. Hover over a value to see the HTTP method, endpoint, status, latency, JSON path, and active route. The overlay mounts automatically from your app's configuration.
 
 [![ng-xray demo showing Nina Okafor linked to GET /api/customers.json and data.items[2].customerName](docs/media/ng-xray-preview.jpg)](docs/media/ng-xray-demo.mp4)
 
@@ -30,13 +30,17 @@ Open [the Customers demo](http://localhost:4200/customers). The table loads a sa
 
 The walkthrough uses captures from the running demo and shows the tooltip, locked state, and **Copied** confirmation.
 
-## Use in a standalone Angular app
+## Use in Angular
 
 Install `ng-xray-vision` from npm once published, or install the local tarball produced by the package commands below.
 
 ```sh
 npm install ng-xray-vision
 ```
+
+For Angular 12–17, import `NgXrayModule` from `ng-xray-vision/ngmodule` and add `NgXrayModule.forRoot()` to the root module's imports. See the [NgModule setup](projects/ng-xray/README.md#angular-1217-ngmodule-apps) for the HTTP registration and the Angular 15–17 standalone variant.
+
+For Angular 18+ standalone apps, use the root package export.
 
 Add ng-xray to your existing providers in `app.config.ts`. If you already have `provideHttpClient`, add `ngXrayInterceptor` to its existing interceptor list.
 
@@ -59,17 +63,19 @@ For QA, lock repeated text and use **Previous** or **Next** to compare candidate
 Run from the repository root:
 
 ```sh
-npx ng build ng-xray
+npm ci --prefix tools/angular12
+npm run build:package
 npx ng build demo
 npx ng test --watch=false
-cd dist/ng-xray
-npm pack
+npm pack ./dist/ng-xray --pack-destination ./dist/ng-xray
+node tools/angular12/smoke.mjs dist/ng-xray/ng-xray-vision-1.0.3.tgz
+node tools/angular12/smoke.mjs dist/ng-xray/ng-xray-vision-1.0.3.tgz --production
 ```
 
-To publish the built package, run this from `dist/ng-xray`:
+To publish the built package, run this from the workspace root:
 
 ```sh
-npm publish ./ng-xray-vision-1.0.0.tgz --access public
+npm publish ./dist/ng-xray/ng-xray-vision-1.0.3.tgz --access public
 ```
 
 [MIT License](projects/ng-xray/LICENSE)

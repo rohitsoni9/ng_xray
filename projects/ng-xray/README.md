@@ -1,12 +1,14 @@
 # ng-xray-vision
 
-ng-xray Vision provides the ng-xray overlay for inspecting API-backed UI text in Angular 18+ standalone apps. Hover over rendered text to see the matching JSON path and value, HTTP method, endpoint, response status, latency, and active route. The overlay mounts automatically with no component, template, or model changes.
+ng-xray Vision provides the ng-xray overlay for inspecting API-backed UI text in Angular 12+ apps. Hover over rendered text to see the matching JSON path and value, HTTP method, endpoint, response status, latency, and active route. The overlay mounts automatically with no component, template, or model changes.
 
 ## Install
 
 ```sh
 npm install ng-xray-vision
 ```
+
+### Angular 18+ standalone apps
 
 Add the providers in `app.config.ts`. If the app already calls `provideHttpClient`, add `ngXrayInterceptor` to its existing interceptor list.
 
@@ -20,9 +22,26 @@ export const appConfig: ApplicationConfig = {
 };
 ```
 
+### Angular 12–17 NgModule apps
+
+Add `NgXrayModule.forRoot()` to the root app module. Register `HttpClientModule` once at the root so its interceptors also apply to requests made from lazy-loaded modules.
+
+```ts
+import { HttpClientModule } from '@angular/common/http';
+import { NgModule } from '@angular/core';
+import { NgXrayModule } from 'ng-xray-vision/ngmodule';
+
+@NgModule({
+  imports: [HttpClientModule, NgXrayModule.forRoot()],
+})
+export class AppModule {}
+```
+
+Add those imports to your existing module declaration. For Angular 15–17 apps that use standalone bootstrap and `provideHttpClient`, register `importProvidersFrom(NgXrayModule.forRoot())` in the app providers and add `withInterceptorsFromDi()` to `provideHttpClient`. [Angular HTTP setup](https://v18.angular.dev/guide/http/setup/)
+
 ## Configuration
 
-Pass options to `provideNgXray({ … })`.
+Pass options to `provideNgXray({ … })` or `NgXrayModule.forRoot({ … })`.
 
 | Option          | Default                                           | Behavior                                                                                                  |
 | --------------- | ------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
@@ -45,7 +64,7 @@ ng-xray matches trimmed DOM text against string and number values from recent An
 
 ## Enable inspection on QA builds
 
-Optimized Angular builds keep inspection off by default. To enable it in a dedicated QA deployment, pass your environment's QA flag when registering the provider:
+Optimized Angular builds keep inspection off by default. To enable it in a dedicated QA deployment, pass your environment's QA flag to `provideNgXray` or `NgXrayModule.forRoot`:
 
 ```ts
 provideNgXray({ onlyDevMode: !environment.qa, maxHistory: 100 });
@@ -74,9 +93,14 @@ npx ng serve demo
 
 ## Verify and publish
 
+From the workspace root, build both entry points into the same npm package:
+
 ```sh
-npx ng build ng-xray
-cd dist/ng-xray
-npm pack
-npm publish ./ng-xray-vision-1.0.0.tgz --access public
+npm ci
+npm ci --prefix tools/angular12
+npm run build:package
+npm pack ./dist/ng-xray --pack-destination ./dist/ng-xray
+node tools/angular12/smoke.mjs dist/ng-xray/ng-xray-vision-1.0.3.tgz
+node tools/angular12/smoke.mjs dist/ng-xray/ng-xray-vision-1.0.3.tgz --production
+npm publish ./dist/ng-xray/ng-xray-vision-1.0.3.tgz --access public
 ```
