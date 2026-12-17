@@ -38,8 +38,8 @@ Open [the Customers demo](http://localhost:4200/customers). The table loads a sa
 | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Enable** | Press <kbd>Alt</kbd>+<kbd>X</kbd> or select the **ng-xray** badge. The badge shows one captured response.                                                         |
 | **Hover**  | Move over **Nina Okafor**. The tooltip shows `GET /api/customers.json`, status `200`, the measured latency, `data.items[2].customerName`, and route `/customers`. |
-| **Lock**   | Click **Nina Okafor**, then move over a different row. The tooltip stays on Nina and shows **Copy** and **Unlock**.                                               |
-| **Copy**   | Select **Copy** and look for **Copied**. Paste into a text field to check the path is exactly `data.items[2].customerName`.                                       |
+| **Lock**   | Click **Nina Okafor**, then move over a different row. The tooltip stays on Nina and shows **Copy path**, **Copy URL**, and **Unlock**.                           |
+| **Copy**   | Choose **Copy path** for `data.items[2].customerName` or **Copy URL** for the full API address. **Angular route** shows the active page.                          |
 | **Exit**   | Select **Unlock** to resume hovering or press <kbd>Esc</kbd> to exit inspection.                                                                                  |
 
 The walkthrough uses captures from the running demo and shows the tooltip, locked state, and **Copied** confirmation.
@@ -83,13 +83,13 @@ npm run build:package
 npx ng build demo
 npx ng test --watch=false
 npm pack ./dist/ng-xray --pack-destination ./dist/ng-xray
-node tools/angular12/smoke.mjs dist/ng-xray/ng-xray-vision-1.1.0.tgz
+node tools/angular12/smoke.mjs dist/ng-xray/ng-xray-vision-1.1.1.tgz
 ```
 
 To publish the built package, run this from the workspace root:
 
 ```sh
-npm publish ./dist/ng-xray/ng-xray-vision-1.1.0.tgz --access public
+npm publish ./dist/ng-xray/ng-xray-vision-1.1.1.tgz --access public
 ```
 
 [MIT License](projects/ng-xray/LICENSE)

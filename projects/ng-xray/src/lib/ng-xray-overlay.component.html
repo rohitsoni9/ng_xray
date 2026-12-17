@@ -4,15 +4,23 @@
     <ng-container *ngIf="registry.activeMatch() as match; else noMatch">
       <div class="request">
         <strong class="method">{{ match.method }}</strong>
-        <span class="endpoint" [title]="match.url">{{ endpoint(match.url) }}</span>
+        <span class="endpoint" [title]="apiUrl(match.url)" aria-hidden="true">
+          API {{ endpoint(match.url) }}
+        </span>
+        <span class="visually-hidden" id="ng-xray-full-api-url"
+          >API URL {{ apiUrl(match.url) }}</span
+        >
         <span [class.error-status]="match.status >= 400">
           {{ match.status }} · {{ match.durationMs.toFixed(0) }} ms
         </span>
       </div>
       <div class="path">
         <input
-          *ngIf="copyStatus === 'manual'; else pathText"
-          class="manual-path"
+          *ngIf="
+            copyFeedback?.target === 'path' && copyFeedback?.status === 'manual';
+            else pathText
+          "
+          class="manual-copy manual-path"
           aria-label="JSON path"
           [value]="match.jsonPath"
           readonly
@@ -20,7 +28,21 @@
         <ng-template #pathText
           ><code>{{ match.jsonPath }}</code></ng-template
         >
-        <button *ngIf="locked" type="button" (click)="copyPath(match)">Copy</button>
+        <button *ngIf="locked" type="button" aria-label="Copy JSON path" (click)="copyPath(match)">
+          Copy path
+        </button>
+      </div>
+      <div *ngIf="locked" class="url-actions">
+        <input
+          *ngIf="copyFeedback?.target === 'url' && copyFeedback?.status === 'manual'"
+          class="manual-copy"
+          aria-label="Full API URL"
+          [value]="apiUrl(match.url)"
+          readonly
+        />
+        <button type="button" (click)="copyUrl(match)" aria-describedby="ng-xray-full-api-url">
+          Copy URL
+        </button>
       </div>
       <div class="value" [title]="match.matchedValue">{{ match.matchedValue }}</div>
       <div *ngIf="derived" class="derivation">
@@ -45,19 +67,22 @@
           Next
         </button>
       </div>
-      <div *ngIf="copyStatus === 'copied'" role="status">Copied</div>
-      <div *ngIf="copyStatus === 'manual'" role="status">
-        Copy the selected path using your browser's copy command.
+      <div *ngIf="copyFeedback?.status === 'copied'" role="status">
+        {{ copyFeedback?.target === 'url' ? 'API URL copied' : 'JSON path copied' }}
+      </div>
+      <div *ngIf="copyFeedback?.status === 'manual'" role="status">
+        Copy the selected {{ copyFeedback?.target === 'url' ? 'URL' : 'path' }} using your browser's
+        copy command.
       </div>
     </ng-container>
     <ng-template #noMatch>
-      <div>
+      <div role="status">
         {{ derived ? 'Source data unavailable in captured responses' : 'No matching API value' }}
       </div>
     </ng-template>
     <footer>
       <span
-        >Route <code>{{ registry.currentRoute() }}</code></span
+        >Angular route <code>{{ registry.currentRoute() }}</code></span
       >
       <button *ngIf="locked; else lockHint" type="button" (click)="unlock()">Unlock</button>
       <ng-template #lockHint><span>Click or tap to lock</span></ng-template>

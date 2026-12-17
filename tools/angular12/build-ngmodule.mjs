@@ -76,10 +76,6 @@ try {
     types: `./ngmodule/${typings}`,
     default: `./ngmodule/${bundle}`,
   };
-  for (const peer of ['@angular/core', '@angular/common', '@angular/router']) {
-    manifest.peerDependencies[peer] = '>=12.0.0';
-  }
-  manifest.peerDependencies.rxjs = '^6.5.3 || ^7.4.0';
   writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\n');
 } finally {
   rmSync(scratch, { recursive: true, force: true });

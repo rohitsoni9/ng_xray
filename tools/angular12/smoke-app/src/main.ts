@@ -17,6 +17,8 @@ interface Customers {
     <span id="age-count" [ngXraySource]="workItems" ngXrayDerivation="Age 7 and below">
       {{ ageCount }}
     </span>
+    <span id="missing-source" [ngXraySource]="null">{{ ageCount }}</span>
+    <span id="no-match">Text absent from responses</span>
   `,
 })
 class AppComponent implements OnInit {
@@ -28,12 +30,14 @@ class AppComponent implements OnInit {
   constructor(private readonly http: HttpClient) {}
 
   ngOnInit(): void {
-    this.http.get<Customers>('/api/customers.json').subscribe(({ data, counts, workItems }) => {
-      this.customer = data.items[0].customerName;
-      this.openCount = counts.open;
-      this.workItems = workItems;
-      this.ageCount = workItems.filter(({ age }) => age <= 7).length;
-    });
+    this.http
+      .get<Customers>('/api/customers.json?location=main&sort=createdAt')
+      .subscribe(({ data, counts, workItems }) => {
+        this.customer = data.items[0].customerName;
+        this.openCount = counts.open;
+        this.workItems = workItems;
+        this.ageCount = workItems.filter(({ age }) => age <= 7).length;
+      });
   }
 }
 

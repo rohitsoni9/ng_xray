@@ -11,10 +11,12 @@ interface OverlayRegistry {
   findSources(source: object, displayedValue: string): readonly NgXrayMatch[];
 }
 
+type CopyTarget = 'path' | 'url';
+
 export class NgXrayOverlayController {
   locked = false;
   hasTarget = false;
-  copyStatus: 'idle' | 'copied' | 'manual' = 'idle';
+  copyFeedback?: { target: CopyTarget; status: 'copied' | 'manual' };
   matches: readonly NgXrayMatch[] = [];
   matchIndex = 0;
   derived = false;
@@ -27,6 +29,7 @@ export class NgXrayOverlayController {
   private target?: Element;
   private pendingTarget?: { element: Element | undefined };
   private frame?: number;
+  private copyRequest = 0;
 
   constructor(
     readonly registry: OverlayRegistry,
@@ -48,6 +51,7 @@ export class NgXrayOverlayController {
   }
 
   destroy(): void {
+    this.resetCopy();
     this.window.removeEventListener('keydown', this.onKeyDown, true);
     this.removeInspectionListeners();
   }
@@ -64,28 +68,38 @@ export class NgXrayOverlayController {
   selectMatch(index: number): void {
     this.matchIndex = index;
     this.registry.activeMatch.set(this.matches[index] ?? null);
-    this.copyStatus = 'idle';
+    this.resetCopy();
     this.changeDetector.detectChanges();
     this.scheduleFrame();
   }
 
-  async copyPath(match: NgXrayMatch): Promise<void> {
+  copyPath(match: NgXrayMatch): Promise<void> {
+    return this.copy(match, 'path', match.jsonPath);
+  }
+
+  copyUrl(match: NgXrayMatch): Promise<void> {
+    return this.copy(match, 'url', this.apiUrl(match.url));
+  }
+
+  private async copy(match: NgXrayMatch, target: CopyTarget, text: string): Promise<void> {
+    const request = ++this.copyRequest;
+    this.copyFeedback = undefined;
     let status: 'copied' | 'manual';
     try {
       const clipboard = this.window.navigator.clipboard;
       status = 'manual';
       if (typeof clipboard?.writeText === 'function') {
-        await clipboard.writeText(match.jsonPath);
+        await clipboard.writeText(text);
         status = 'copied';
       }
     } catch {
       status = 'manual';
     }
-    if (this.locked && this.registry.activeMatch() === match) {
-      this.copyStatus = status;
+    if (request === this.copyRequest && this.locked && this.registry.activeMatch() === match) {
+      this.copyFeedback = { target, status };
       this.changeDetector.detectChanges();
       if (status === 'manual') {
-        const input = this.host.shadowRoot?.querySelector<HTMLInputElement>('.manual-path');
+        const input = this.host.shadowRoot?.querySelector<HTMLInputElement>('.manual-copy');
         input?.focus({ preventScroll: true });
         input?.select();
       }
@@ -100,6 +114,19 @@ export class NgXrayOverlayController {
     } catch {
       return url;
     }
+  }
+
+  apiUrl(url: string): string {
+    try {
+      return new URL(url, this.document.baseURI).href;
+    } catch {
+      return url;
+    }
+  }
+
+  private resetCopy(): void {
+    this.copyRequest++;
+    this.copyFeedback = undefined;
   }
 
   private readonly onKeyDown = (event: KeyboardEvent) => {
@@ -203,10 +230,7 @@ export class NgXrayOverlayController {
       this.clearTarget();
     } else {
       this.target = target;
-      const element = target as HTMLElement;
-      const text = target.matches('input:not([type="password"]), textarea, select')
-        ? (target as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement).value
-        : (element.innerText ?? element.textContent ?? '');
+      const text = this.displayedText(target);
       const locale = target.closest('[lang]')?.getAttribute('lang') || undefined;
       const binding = getSourceBinding(target);
       this.derived = binding !== undefined;
@@ -226,6 +250,19 @@ export class NgXrayOverlayController {
     this.position();
   }
 
+  private displayedText(target: Element): string {
+    if (target.matches('select')) {
+      return Array.from(
+        (target as HTMLSelectElement).selectedOptions,
+        (option) => option.label,
+      ).join(' ');
+    }
+    if (target.matches('input:not([type="password"]), textarea')) {
+      return (target as HTMLInputElement | HTMLTextAreaElement).value;
+    }
+    return (target as HTMLElement).innerText ?? target.textContent ?? '';
+  }
+
   private clearTarget(): void {
     this.target = undefined;
     this.matches = [];
@@ -234,7 +271,7 @@ export class NgXrayOverlayController {
     this.derivation = undefined;
     this.hasTarget = false;
     this.registry.activeMatch.set(null);
-    this.copyStatus = 'idle';
+    this.resetCopy();
   }
 
   private position(): void {

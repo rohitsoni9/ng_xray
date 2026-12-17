@@ -2,7 +2,7 @@
 
 **Find the API source behind an Angular screen.**
 
-Hover over rendered text to see its endpoint, HTTP status, latency, JSON path, and active route. Lock a match to copy its path or compare other candidates. The overlay mounts from your app configuration.
+Hover over rendered text to see its API endpoint, HTTP status, latency, and JSON path alongside the active Angular route. Lock a match to copy the JSON path or full API URL, or compare other candidates. The overlay mounts from your app configuration.
 
 | What you inspect                  | What the overlay can show                                                             |
 | --------------------------------- | ------------------------------------------------------------------------------------- |
@@ -42,7 +42,7 @@ export const appConfig: ApplicationConfig = {
 Use version `1.0.4` or newer for Angular CLI 12 production builds:
 
 ```sh
-npm install ng-xray-vision@1.0.4
+npm install ng-xray-vision@1.1.1
 ```
 
 Add `NgXrayModule.forRoot()` to the root app module. Register `HttpClientModule` once at the root so its interceptors also apply to requests made from lazy-loaded modules. A standard Angular CLI AOT build links the dependency without a manual `@angular/compiler` import or a custom ngcc command.
@@ -77,11 +77,12 @@ Pass options to `provideNgXray({ … })` or `NgXrayModule.forRoot({ … })`.
 
 - Select the floating badge or press **Alt+X** to toggle inspection.
 - Hover an element to see the first matching value.
-- **Click or tap** an element to lock the result, then use **Copy** to copy its JSON path or **Unlock** to resume inspection.
-- When a locked value has multiple matches, use **Previous** and **Next** to compare their endpoints and paths. **Copy** uses the selected match.
+- **Click or tap** an element to lock the result. Use **Copy path** for the JSON path, **Copy URL** for the absolute API URL including its query string, or **Unlock** to resume inspection.
+- The compact **API** endpoint has a full URL tooltip. Screen readers can read the full URL and hear it as the **Copy URL** button description. **Angular route** identifies the current page in the app.
+- When a locked value has multiple matches, use **Previous** and **Next** to compare their endpoints and paths. Both copy actions use the selected match.
 - Press **Esc** to exit inspection.
 
-ng-xray normalizes whitespace in rendered text and searches recent Angular `HttpClient` JSON responses. A numeric query matches a whole value. Exact matches come first across all responses, with the active route and response recency used to break ties. JSON error responses are searchable too.
+ng-xray normalizes whitespace in rendered text and searches recent Angular `HttpClient` JSON responses. A numeric query matches a whole value, so `278` never matches digits inside a phone number. Exact values come first across all responses, with the active route and response recency used to break ties. JSON error responses are searchable too. **No matching API value** means the displayed text did not match anything in the captured history.
 
 ## Trace a derived value
 
@@ -102,7 +103,9 @@ this.sevenAndBelow = this.workItems.filter((item) => item.age <= 7).length;
 - **Standalone component:** import `NgXraySourceDirective` from `ng-xray-vision` and add it to the component's `imports`.
 - **NgModule component:** use the directive exported by `NgXrayModule`. In a feature module, import `NgXrayModule` there and keep `NgXrayModule.forRoot()` at the app root.
 
-The inspector labels the result **Derived from API data** and shows the recorded endpoint and source path, such as `data.items`. Copy gives you the source path. Use the original response object or array as the input so the inspector can locate it by reference. If its response was ignored, was evicted, or is still loading, the inspector shows that the source is unavailable.
+The same binding works for other derived values. For a label assembled from first and last name, bind the original response object, for example `[ngXraySource]="customer"`, on the element that displays the full name.
+
+The inspector labels the result **Derived from API data** and shows the recorded endpoint and source path, such as `data.items` or `data.customer`. **Copy path** gives you the source path. Use the original response object or array as the input so the inspector can locate it by reference. **Source data unavailable in captured responses** means the annotation was found but its original object was absent from history. This can happen if the response was ignored, was evicted, is still loading, or the app bound a clone. The inspector cannot infer arbitrary frontend calculations or assemble fields without that binding.
 
 ## Enable inspection on QA builds
 
@@ -118,7 +121,7 @@ Set `environment.qa` to `true` in the QA build configuration and `false` in publ
 
 The overlay targets the Chrome, Edge, Firefox, and Safari versions supported by your Angular release. On touch devices, tap an element to lock its result. [Angular browser compatibility](https://angular.dev/reference/versions#browser-support)
 
-**Copy** uses the Clipboard API when the browser permits it. If access is unavailable or denied, the overlay selects the exact JSON path in a read-only field for manual copy. [Clipboard API requirements](https://developer.mozilla.org/en-US/docs/Web/API/Clipboard/writeText)
+**Copy path** and **Copy URL** use the Clipboard API when the browser permits it. If access is unavailable or denied, the overlay selects the requested text in a read-only field for manual copy. [Clipboard API requirements](https://developer.mozilla.org/en-US/docs/Web/API/Clipboard/writeText)
 
 ## Run the workspace demo
 
@@ -131,7 +134,7 @@ npx ng serve demo
 2. Press **Alt+X** or select the badge. Hover **Nina Okafor** to see `GET /api/customers.json`, HTTP `200`, the measured latency, `data.items[2].customerName`, and route `/customers`.
 3. Click **Nina Okafor**, then move the pointer to a different row. The tooltip stays on Nina.
 4. Select **Next** to see `featuredCustomer.customerName`, then **Previous** to return to the table's match.
-5. Select **Copy** and paste into a text field to verify the exact path. Use **Unlock** to return to hover inspection or **Esc** to exit.
+5. Select **Copy path** or **Copy URL** and paste into a text field to verify the path or absolute URL. Use **Unlock** to return to hover inspection or **Esc** to exit.
 
 ## Verify and publish
 
@@ -142,7 +145,7 @@ npm ci
 npm ci --prefix tools/angular12
 npm run build:package
 npm pack ./dist/ng-xray --pack-destination ./dist/ng-xray
-node tools/angular12/smoke.mjs dist/ng-xray/ng-xray-vision-1.1.0.tgz
+node tools/angular12/smoke.mjs dist/ng-xray/ng-xray-vision-1.1.1.tgz
 ```
 
 The smoke test installs the tarball into a temporary Angular CLI 12.2 app with Angular 12.2.17 and RxJS 6.6.7, runs a production AOT build, and serves the built app on localhost. It checks HTTP capture, overlay interaction, and the default production opt-out.
@@ -150,5 +153,5 @@ The smoke test installs the tarball into a temporary Angular CLI 12.2 app with A
 Publish the verified tarball:
 
 ```sh
-npm publish ./dist/ng-xray/ng-xray-vision-1.1.0.tgz --access public
+npm publish ./dist/ng-xray/ng-xray-vision-1.1.1.tgz --access public
 ```

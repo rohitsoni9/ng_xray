@@ -94,6 +94,7 @@ button:disabled {
 }
 .request,
 .path,
+.url-actions,
 .match-navigation,
 footer {
   display: flex;
@@ -110,6 +111,15 @@ footer {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 .method {
   color: #69f4ce;
@@ -130,7 +140,7 @@ code {
 .path code {
   color: #a8dbff;
 }
-.manual-path {
+.manual-copy {
   min-width: 0;
   flex: 1;
   color: #a8dbff;
@@ -141,6 +151,10 @@ code {
   font:
     12px/1.45 ui-monospace,
     monospace;
+}
+.url-actions {
+  justify-content: flex-end;
+  margin: 4px 0;
 }
 .value {
   white-space: nowrap;

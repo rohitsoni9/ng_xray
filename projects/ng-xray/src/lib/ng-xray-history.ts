@@ -41,9 +41,14 @@ function normalizeText(text: string): string {
 
 // Treat digit sequences as numeric queries even if their formatting cannot be parsed.
 // They must never match fragments of phone numbers, identifiers, or larger numbers.
-const numericText = /^[+\-−]?\p{Nd}[\p{Nd} .,\u066b\u066c'’]*$/u;
+const numericText = /^[+\-−]?(?:\p{Nd}|[.,\u066b]\p{Nd})[\p{Nd} .,\u066b\u066c'’]*$/u;
+const scientificText = /^[+\-−]?(?:\d+(?:\.\d*)?|\.\d+)[eE][+-]?\d+$/;
 
 function parseDisplayNumber(text: string, locale?: string): number | undefined {
+  if (scientificText.test(text)) {
+    const value = Number(text.replace(/^−/, '-'));
+    return Number.isFinite(value) && Math.abs(value) <= Number.MAX_SAFE_INTEGER ? value : undefined;
+  }
   let formatter: Intl.NumberFormat;
   try {
     formatter = new Intl.NumberFormat(locale, { maximumFractionDigits: 20 });
@@ -55,15 +60,16 @@ function parseDisplayNumber(text: string, locale?: string): number | undefined {
   const group = parts.find(({ type }) => type === 'group')?.value.replace(/\s/g, ' ');
   const [whole, fraction, extra] = text.replace(/^−/, '-').split(decimal);
   const ungrouped = group ? whole.split(group).join('') : whole;
+  const integer = fraction !== undefined && /^[+-]?$/.test(ungrouped) ? `${ungrouped}0` : ungrouped;
   if (
     extra !== undefined ||
-    !/^[+-]?(?:0|[1-9]\d*)$/.test(ungrouped) ||
+    !/^[+-]?(?:0|[1-9]\d*)$/.test(integer) ||
     (fraction !== undefined && !/^\d+$/.test(fraction))
   ) {
     return undefined;
   }
 
-  const value = Number(fraction === undefined ? ungrouped : `${ungrouped}.${fraction}`);
+  const value = Number(fraction === undefined ? integer : `${integer}.${fraction}`);
   if (!Number.isFinite(value) || Math.abs(value) > Number.MAX_SAFE_INTEGER) {
     return undefined;
   }
@@ -161,7 +167,7 @@ export class NgXrayHistory {
 
   findMatches(text: string, route: string, locale?: string): readonly NgXrayMatch[] {
     const query = normalizeText(text);
-    const isNumeric = numericText.test(query);
+    const isNumeric = numericText.test(query) || scientificText.test(query);
     const minLength = this.config.minTextLength ?? NG_XRAY_DEFAULTS.minTextLength;
     if (!query || (!isNumeric && query.length < minLength)) {
       return [];

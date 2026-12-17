@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.1
+
+- Added **Copy URL** to locked results. Compact endpoints expose the complete API URL through a native tooltip and to assistive technology.
+- Separated the API endpoint from the active Angular route in the overlay.
+- Covered fractional and scientific numeric queries, assembled labels, and missing derived sources. Select controls now match the visible option label.
+
 ## 1.1.0
 
 - Numeric queries match whole values, including single-digit counts and locale-formatted numbers such as `1,234`. A count can no longer match a fragment of a phone number or ID.

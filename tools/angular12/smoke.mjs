@@ -96,10 +96,11 @@ async function verify(url, disabled) {
 
     target.dispatchEvent(new window.MouseEvent('mousemove', { bubbles: true, composed: true }));
     await new Promise((done) => window.requestAnimationFrame(done));
-    assert.match(
-      overlay.querySelector('.request')?.textContent,
-      /GET\s*\/api\/customers\.json\s*200/,
+    assert.equal(
+      overlay.querySelector('.endpoint')?.textContent.trim(),
+      'API /api/customers.json?location=main&sort=createdAt',
     );
+    assert.match(overlay.querySelector('.request')?.textContent, /200/);
     assert.equal(overlay.querySelector('.path code')?.textContent, 'data.items[0].customerName');
 
     target.click();
@@ -109,6 +110,13 @@ async function verify(url, disabled) {
     assert.equal(overlay.querySelector('.path code')?.textContent, 'featuredCustomer.customerName');
     overlay.querySelector('.path button').click();
     assert.equal(overlay.querySelector('.manual-path')?.value, 'featuredCustomer.customerName');
+    const urlButton = overlay.querySelector('.url-actions button');
+    const fullUrl = new URL('/api/customers.json?location=main&sort=createdAt', url).href;
+    assert.equal(overlay.querySelector('.endpoint')?.getAttribute('title'), fullUrl);
+    const description = overlay.getElementById(urlButton.getAttribute('aria-describedby'));
+    assert.equal(description?.textContent.trim(), `API URL ${fullUrl}`);
+    urlButton.click();
+    assert.equal(overlay.querySelector('input[aria-label="Full API URL"]')?.value, fullUrl);
 
     window.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape' }));
     overlay.querySelector('.pill').click();
@@ -126,6 +134,11 @@ async function verify(url, disabled) {
     assert.equal(overlay.querySelector('.path code')?.textContent, 'workItems');
     assert.equal(overlay.querySelector('.value')?.textContent, '4');
     assert.match(overlay.querySelector('.derivation')?.textContent, /Age 7 and below/);
+
+    await hover('#missing-source');
+    assert.match(overlay.querySelector('[role=status]')?.textContent, /Source data unavailable/);
+    await hover('#no-match');
+    assert.match(overlay.querySelector('[role=status]')?.textContent, /No matching API value/);
     if (errors.length) throw errors[0];
   } finally {
     window.close();

@@ -12,15 +12,27 @@ import {
 
 @Component({
   imports: [NgXraySourceDirective],
-  template: '<span [ngXraySource]="items" ngXrayDerivation="Age 7 and below">{{ count }}</span>',
+  template: `
+    <span id="count" [ngXraySource]="items" ngXrayDerivation="Age 7 and below">{{ count }}</span>
+    <span id="name" [ngXraySource]="person" ngXrayDerivation="First and last name">
+      {{ person.first }} {{ person.last }}
+    </span>
+    <span id="missing" [ngXraySource]="uncapturedItems">{{ count }}</span>
+    <span id="unmatched">Text absent from responses</span>
+    <select id="status">
+      <option value="3">Shipped</option>
+    </select>
+  `,
 })
 class DerivedCountFixture {
   readonly items = [{ age: 1 }, { age: 2 }, { age: 3 }, { age: 7 }, { age: 8 }];
+  readonly uncapturedItems = [...this.items];
+  readonly person = { first: 'Ada', last: 'Lovelace' };
   readonly count = this.items.filter(({ age }) => age <= 7).length;
 }
 
 describe('ng-xray', () => {
-  it('prefers an annotated derived source over an unrelated exact value', async () => {
+  it('traces derived counts and labels, and distinguishes missing sources from absent matches', async () => {
     TestBed.configureTestingModule({ providers: [provideNgXray()] });
     const fixture = TestBed.createComponent(DerivedCountFixture);
     fixture.detectChanges();
@@ -30,7 +42,11 @@ describe('ng-xray', () => {
     registry.recordResponse({
       ...response,
       url: '/work-items',
-      body: { items: fixture.componentInstance.items },
+      body: {
+        items: fixture.componentInstance.items,
+        person: fixture.componentInstance.person,
+        state: 'Shipped',
+      },
     });
     registry.recordResponse({ ...response, url: '/unrelated', body: { floor: 4 } });
     await Promise.resolve();
@@ -38,10 +54,13 @@ describe('ng-xray', () => {
     try {
       const shadow = document.querySelector('ng-xray-overlay')!.shadowRoot!;
       shadow.querySelector<HTMLButtonElement>('.pill')!.click();
-      fixture.nativeElement
-        .querySelector('span')
-        .dispatchEvent(new MouseEvent('mousemove', { bubbles: true, composed: true }));
-      await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+      const hover = async (selector: string) => {
+        fixture.nativeElement
+          .querySelector(selector)
+          .dispatchEvent(new MouseEvent('mousemove', { bubbles: true, composed: true }));
+        await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+      };
+      await hover('#count');
       expect(registry.activeMatch()).toEqual(
         expect.objectContaining({
           url: '/work-items',
@@ -51,9 +70,96 @@ describe('ng-xray', () => {
         }),
       );
       expect(shadow.querySelector('.derivation')?.textContent).toContain('Age 7 and below');
+
+      await hover('#name');
+      expect(registry.activeMatch()).toEqual(
+        expect.objectContaining({
+          jsonPath: 'person',
+          matchedValue: 'Ada Lovelace',
+          derived: true,
+        }),
+      );
+      expect(shadow.querySelector('.derivation')?.textContent).toContain('First and last name');
+
+      await hover('#missing');
+      expect(registry.activeMatch()).toBeNull();
+      expect(shadow.querySelector('[role="status"]')?.textContent).toContain(
+        'Source data unavailable in captured responses',
+      );
+
+      await hover('#unmatched');
+      expect(registry.activeMatch()).toBeNull();
+      expect(shadow.querySelector('[role="status"]')?.textContent).toContain(
+        'No matching API value',
+      );
+
+      await hover('#status');
+      expect(registry.activeMatch()?.jsonPath).toBe('state');
       window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     } finally {
       fixture.nativeElement.remove();
+    }
+  });
+
+  it('exposes the full API URL to assistive technology and copies it or selects it for manual copy', async () => {
+    TestBed.configureTestingModule({ providers: [provideNgXray()] });
+    const registry = TestBed.inject(NgXrayRegistryService);
+    const relativeUrl = '/api/warehouse/appointments/active?location=main&sort=createdAt&limit=100';
+    const fullUrl = new URL(relativeUrl, document.baseURI).href;
+    registry.recordResponse({
+      method: 'GET',
+      url: relativeUrl,
+      status: 200,
+      durationMs: 12,
+      timestamp: 0,
+      route: '/dashboard',
+      body: { customer: 'Nina Okafor' },
+    });
+    const target = document.createElement('button');
+    target.textContent = 'Nina Okafor';
+    document.body.append(target);
+    const originalClipboard = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
+    const writeText = vi
+      .fn()
+      .mockResolvedValueOnce(undefined)
+      .mockRejectedValueOnce(new Error('Denied'));
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
+    await Promise.resolve();
+
+    try {
+      const shadow = document.querySelector('ng-xray-overlay')!.shadowRoot!;
+      shadow.querySelector<HTMLButtonElement>('.pill')!.click();
+      target.click();
+
+      expect(shadow.querySelector('.endpoint')?.getAttribute('title')).toBe(fullUrl);
+      expect(shadow.querySelector('footer')?.textContent).toContain('Angular route');
+      const button = shadow.querySelector<HTMLButtonElement>('.url-actions button')!;
+      expect(button.textContent?.trim()).toBe('Copy URL');
+      const description = shadow.getElementById(button.getAttribute('aria-describedby')!);
+      expect(description?.textContent?.trim()).toBe(`API URL ${fullUrl}`);
+      expect(description?.closest('[aria-hidden="true"], [hidden]')).toBeNull();
+
+      button.click();
+      await Promise.resolve();
+      expect(writeText).toHaveBeenNthCalledWith(1, fullUrl);
+      expect(shadow.querySelector('[role="status"]')?.textContent).toContain('API URL copied');
+
+      button.click();
+      await Promise.resolve();
+      expect(writeText).toHaveBeenNthCalledWith(2, fullUrl);
+      const field = shadow.querySelector<HTMLInputElement>('input[aria-label="Full API URL"]')!;
+      expect(field.value).toBe(fullUrl);
+      expect(field.readOnly).toBe(true);
+      expect(field.selectionStart).toBe(0);
+      expect(field.selectionEnd).toBe(fullUrl.length);
+    } finally {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+      target.remove();
+      if (originalClipboard) {
+        Object.defineProperty(navigator, 'clipboard', originalClipboard);
+      } else {
+        Reflect.deleteProperty(navigator, 'clipboard');
+      }
     }
   });
 
