@@ -2,7 +2,7 @@
 
 **Trace rendered Angular text back to its API response.**
 
-ng-xray is a runtime inspector for standalone Angular 18+ apps. Hover over a value to see the HTTP method, endpoint, status, latency, JSON path, and active route. The overlay mounts automatically from your app providers.
+ng-xray is a runtime inspector for standalone Angular 18+ apps, packaged on npm as `ng-xray-vision`. Hover over a value to see the HTTP method, endpoint, status, latency, JSON path, and active route. The overlay mounts automatically from your app providers.
 
 [![ng-xray demo showing Nina Okafor linked to GET /api/customers.json and data.items[2].customerName](docs/media/ng-xray-preview.jpg)](docs/media/ng-xray-demo.mp4)
 
@@ -32,10 +32,10 @@ The walkthrough uses captures from the running demo and shows the tooltip, locke
 
 ## Use in a standalone Angular app
 
-Install `ng-xray` from npm once published, or install the local tarball produced by the package commands below.
+Install `ng-xray-vision` from npm once published, or install the local tarball produced by the package commands below.
 
 ```sh
-npm install ng-xray
+npm install ng-xray-vision
 ```
 
 Add ng-xray to your existing providers in `app.config.ts`. If you already have `provideHttpClient`, add `ngXrayInterceptor` to its existing interceptor list.
@@ -43,7 +43,7 @@ Add ng-xray to your existing providers in `app.config.ts`. If you already have `
 ```ts
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { ApplicationConfig } from '@angular/core';
-import { ngXrayInterceptor, provideNgXray } from 'ng-xray';
+import { ngXrayInterceptor, provideNgXray } from 'ng-xray-vision';
 
 export const appConfig: ApplicationConfig = {
   providers: [provideHttpClient(withInterceptors([ngXrayInterceptor])), provideNgXray()],
@@ -67,7 +67,7 @@ npm pack
 To publish the built package, run this from `dist/ng-xray`:
 
 ```sh
-npm publish --access public
+npm publish ./ng-xray-vision-0.1.0.tgz --access public
 ```
 
 [MIT License](projects/ng-xray/LICENSE)

@@ -1,11 +1,11 @@
-# ng-xray
+# ng-xray-vision
 
-Inspect API-backed UI text at runtime in Angular 18+ standalone apps. Hover over rendered text to see the matching JSON path and value, HTTP method, endpoint, response status, latency, and active route. The overlay mounts automatically with no component, template, or model changes.
+ng-xray Vision provides the ng-xray overlay for inspecting API-backed UI text in Angular 18+ standalone apps. Hover over rendered text to see the matching JSON path and value, HTTP method, endpoint, response status, latency, and active route. The overlay mounts automatically with no component, template, or model changes.
 
 ## Install
 
 ```sh
-npm install ng-xray
+npm install ng-xray-vision
 ```
 
 Add the providers in `app.config.ts`. If the app already calls `provideHttpClient`, add `ngXrayInterceptor` to its existing interceptor list.
@@ -13,7 +13,7 @@ Add the providers in `app.config.ts`. If the app already calls `provideHttpClien
 ```ts
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { ApplicationConfig } from '@angular/core';
-import { ngXrayInterceptor, provideNgXray } from 'ng-xray';
+import { ngXrayInterceptor, provideNgXray } from 'ng-xray-vision';
 
 export const appConfig: ApplicationConfig = {
   providers: [provideHttpClient(withInterceptors([ngXrayInterceptor])), provideNgXray()],
@@ -60,5 +60,5 @@ npx ng serve demo
 npx ng build ng-xray
 cd dist/ng-xray
 npm pack
-npm publish --access public
+npm publish ./ng-xray-vision-0.1.0.tgz --access public
 ```

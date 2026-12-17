@@ -1,5 +1,5 @@
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
-import { ngXrayInterceptor, provideNgXray } from 'ng-xray';
+import { ngXrayInterceptor, provideNgXray } from 'ng-xray-vision';
 import { ApplicationConfig, provideBrowserGlobalErrorListeners } from '@angular/core';
 import { provideRouter } from '@angular/router';
 import { routes } from './app.routes';
