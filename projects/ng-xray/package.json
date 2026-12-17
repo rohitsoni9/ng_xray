@@ -1,6 +1,6 @@
 {
   "name": "ng-xray-vision",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "A zero-touch runtime UI and API response inspector for Angular applications.",
   "keywords": [
     "angular",
@@ -24,6 +24,7 @@
     ".": "./src/public-api.ts"
   },
   "files": [
+    "CHANGELOG.md",
     "fesm2022",
     "types",
     "ngmodule"

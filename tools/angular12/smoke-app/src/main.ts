@@ -17,7 +17,7 @@ class AppComponent implements OnInit {
   constructor(private readonly http: HttpClient) {}
 
   ngOnInit(): void {
-    this.http.get<Customers>('/assets/customers.json').subscribe(({ data }) => {
+    this.http.get<Customers>('/api/customers.json').subscribe(({ data }) => {
       this.customer = data.items[0].customerName;
     });
   }

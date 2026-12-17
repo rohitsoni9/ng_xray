@@ -15,7 +15,7 @@
             "main": "src/main.ts",
             "polyfills": "src/polyfills.ts",
             "tsConfig": "tsconfig.json",
-            "assets": ["src/assets"]
+            "assets": [{ "glob": "customers.json", "input": "src/assets", "output": "/api" }]
           },
           "configurations": {
             "production": {

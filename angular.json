@@ -20,7 +20,7 @@
             "outputPath": "dist/ng-xray",
             "assets": [
               {
-                "glob": "{README.md,LICENSE}",
+                "glob": "{README.md,CHANGELOG.md,LICENSE}",
                 "input": "projects/ng-xray"
               }
             ]

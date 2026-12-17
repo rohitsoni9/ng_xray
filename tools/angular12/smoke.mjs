@@ -1,7 +1,8 @@
 import { strict as assert } from 'node:assert';
 import { execFileSync } from 'node:child_process';
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { createServer } from 'node:http';
+import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { extname, join, resolve, sep } from 'node:path';
 import { setTimeout } from 'node:timers/promises';
@@ -23,11 +24,14 @@ function startServer(root) {
     try {
       assert(path.startsWith(root + sep));
       const content = readFileSync(path);
-      response.setHeader('content-type', {
-        '.html': 'text/html',
-        '.js': 'application/javascript',
-        '.json': 'application/json',
-      }[extname(path)] ?? 'application/octet-stream');
+      response.setHeader(
+        'content-type',
+        {
+          '.html': 'text/html',
+          '.js': 'application/javascript',
+          '.json': 'application/json',
+        }[extname(path)] ?? 'application/octet-stream',
+      );
       response.end(content);
     } catch {
       response.writeHead(404).end();
@@ -39,7 +43,9 @@ async function verify(url, disabled) {
   const errors = [];
   const virtualConsole = new VirtualConsole();
   virtualConsole.on('jsdomError', (error) => errors.push(error));
-  virtualConsole.on('error', (...args) => errors.push(args.find((arg) => arg?.stack) ?? new Error(args.join(' '))));
+  virtualConsole.on('error', (...args) =>
+    errors.push(args.find((arg) => arg?.stack) ?? new Error(args.join(' '))),
+  );
   const dom = await JSDOM.fromURL(url, {
     pretendToBeVisual: true,
     runScripts: 'outside-only',
@@ -53,17 +59,26 @@ async function verify(url, disabled) {
     for (const script of document.querySelectorAll('script[src]')) {
       const response = await fetch(script.src);
       assert(response.ok, `Could not load ${script.src}`);
-      window.eval(await response.text());
+      try {
+        window.eval(await response.text());
+      } catch (error) {
+        throw new Error(`Browser bundle ${new URL(script.src).pathname} failed: ${error.message}`);
+      }
     }
 
-    const target = document.querySelector('#customer');
+    let target = document.querySelector('#customer');
     const deadline = Date.now() + 5000;
     while (target?.textContent.trim() !== 'Nina Okafor' && Date.now() < deadline) {
       if (errors.length) throw errors[0];
       await setTimeout(20);
+      target = document.querySelector('#customer');
     }
     if (errors.length) throw errors[0];
-    assert.equal(target?.textContent.trim(), 'Nina Okafor', 'The app did not render the HTTP response');
+    assert.equal(
+      target?.textContent.trim(),
+      'Nina Okafor',
+      'The app did not render the HTTP response',
+    );
 
     const host = document.querySelector('ng-xray-overlay');
     if (disabled) {
@@ -72,12 +87,19 @@ async function verify(url, disabled) {
     }
     const overlay = host?.shadowRoot;
     assert(overlay, 'The overlay did not mount');
-    assert.equal(overlay.querySelector('.count')?.textContent.trim(), '1', 'The interceptor missed the response');
+    assert.equal(
+      overlay.querySelector('.count')?.textContent.trim(),
+      '1',
+      'The interceptor missed the response',
+    );
     overlay.querySelector('.pill').click();
 
     target.dispatchEvent(new window.MouseEvent('mousemove', { bubbles: true, composed: true }));
     await new Promise((done) => window.requestAnimationFrame(done));
-    assert.match(overlay.querySelector('.request')?.textContent, /GET\s*\/assets\/customers\.json\s*200/);
+    assert.match(
+      overlay.querySelector('.request')?.textContent,
+      /GET\s*\/api\/customers\.json\s*200/,
+    );
     assert.equal(overlay.querySelector('.path code')?.textContent, 'data.items[0].customerName');
 
     target.click();
@@ -102,8 +124,27 @@ try {
     stdio: 'inherit',
   });
 
+  const require = createRequire(join(scratch, 'package.json'));
+  const installed = join(scratch, 'node_modules/ng-xray-vision');
+  const manifest = JSON.parse(readFileSync(join(installed, 'package.json'), 'utf8'));
+  const secondary = JSON.parse(readFileSync(join(installed, 'ngmodule/package.json'), 'utf8'));
+  const entry = manifest.exports['./ngmodule'];
+  assert.equal(require.resolve('ng-xray-vision/ngmodule'), resolve(installed, entry.default));
+  assert.equal(resolve(installed, 'ngmodule', secondary.module), resolve(installed, entry.default));
+  assert.equal(resolve(installed, 'ngmodule', secondary.typings), resolve(installed, entry.types));
+  assert.match(readFileSync(resolve(installed, entry.types), 'utf8'), /class NgXrayModule/);
+  assert.match(
+    readFileSync(resolve(installed, manifest.exports['.'].types), 'utf8'),
+    /provideNgXray/,
+  );
+
   const fixtureNode = process.env.NG_XRAY_ANGULAR12_NODE ?? process.execPath;
-  execFileSync(fixtureNode, ['node_modules/@angular/cli/bin/ng', 'build', '--configuration', 'production'], {
+  const cliArgs = ['node_modules/@angular/cli/bin/ng', 'build', '--configuration', 'production'];
+  if (!process.env.NG_XRAY_ANGULAR12_NODE && Number(process.versions.openssl.split('.')[0]) >= 3) {
+    // Angular CLI 12's webpack uses legacy hashing when run on a newer workspace Node.
+    cliArgs.unshift('--openssl-legacy-provider');
+  }
+  execFileSync(fixtureNode, cliArgs, {
     cwd: scratch,
     stdio: 'inherit',
   });
@@ -113,9 +154,13 @@ try {
     await new Promise((done, fail) => server.once('error', fail).listen(0, '127.0.0.1', done));
     const url = `http://127.0.0.1:${server.address().port}/`;
     await verify(url, false);
-    console.log('Angular CLI 12 AOT production app: overlay mounted, captured the HTTP response, and inspected both JSON paths');
+    console.log(
+      'Angular CLI 12 AOT production app: overlay mounted, captured the HTTP response, and inspected both JSON paths',
+    );
     await verify(`${url}?default`, true);
-    console.log('Angular CLI 12 AOT production app: overlay stayed disabled with default configuration');
+    console.log(
+      'Angular CLI 12 AOT production app: overlay stayed disabled with default configuration',
+    );
   } finally {
     await new Promise((done) => server.close(done));
   }

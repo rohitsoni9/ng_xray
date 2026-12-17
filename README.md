@@ -6,7 +6,7 @@ ng-xray is a runtime inspector for Angular 12+ apps, packaged on npm as `ng-xray
 
 [![ng-xray demo showing Nina Okafor linked to GET /api/customers.json and data.items[2].customerName](docs/media/ng-xray-preview.jpg)](docs/media/ng-xray-demo.mp4)
 
-[Watch the demo walkthrough](docs/media/ng-xray-demo.mp4) · [Package setup and configuration](projects/ng-xray/README.md)
+[Watch the demo walkthrough](docs/media/ng-xray-demo.mp4) · [Package setup and configuration](projects/ng-xray/README.md) · [Changelog](projects/ng-xray/CHANGELOG.md)
 
 ## Run the demo
 
@@ -38,7 +38,7 @@ Install `ng-xray-vision` from npm once published, or install the local tarball p
 npm install ng-xray-vision
 ```
 
-For Angular 12–17, import `NgXrayModule` from `ng-xray-vision/ngmodule` and add `NgXrayModule.forRoot()` to the root module's imports. See the [NgModule setup](projects/ng-xray/README.md#angular-1217-ngmodule-apps) for the HTTP registration and the Angular 15–17 standalone variant.
+For Angular 12–17, use version `1.0.4` or newer, import `NgXrayModule` from `ng-xray-vision/ngmodule`, and add `NgXrayModule.forRoot()` to the root module's imports. See the [NgModule setup](projects/ng-xray/README.md#angular-1217-ngmodule-apps) for the HTTP registration and the Angular 15–17 standalone variant.
 
 For Angular 18+ standalone apps, use the root package export.
 
@@ -63,19 +63,19 @@ For QA, lock repeated text and use **Previous** or **Next** to compare candidate
 Run from the repository root:
 
 ```sh
+npm ci
 npm ci --prefix tools/angular12
 npm run build:package
 npx ng build demo
 npx ng test --watch=false
 npm pack ./dist/ng-xray --pack-destination ./dist/ng-xray
-node tools/angular12/smoke.mjs dist/ng-xray/ng-xray-vision-1.0.3.tgz
-node tools/angular12/smoke.mjs dist/ng-xray/ng-xray-vision-1.0.3.tgz --production
+node tools/angular12/smoke.mjs dist/ng-xray/ng-xray-vision-1.0.4.tgz
 ```
 
 To publish the built package, run this from the workspace root:
 
 ```sh
-npm publish ./dist/ng-xray/ng-xray-vision-1.0.3.tgz --access public
+npm publish ./dist/ng-xray/ng-xray-vision-1.0.4.tgz --access public
 ```
 
 [MIT License](projects/ng-xray/LICENSE)

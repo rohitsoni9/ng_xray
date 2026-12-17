@@ -8,6 +8,13 @@ ng-xray Vision provides the ng-xray overlay for inspecting API-backed UI text in
 npm install ng-xray-vision
 ```
 
+| Entry point               | Angular            | RxJS                                                              | Application setup                                          |
+| ------------------------- | ------------------ | ----------------------------------------------------------------- | ---------------------------------------------------------- |
+| `ng-xray-vision/ngmodule` | `>=12.0.0 <18.0.0` | `^6.5.3` or `^7.4.0`, subject to the Angular app's own peer range | `NgXrayModule.forRoot()`, with a DI-based HTTP interceptor |
+| `ng-xray-vision`          | `>=18.0.0`         | `>=7.4.0 <8.0.0`                                                  | `provideNgXray()` and the functional `ngXrayInterceptor`   |
+
+[Changelog](CHANGELOG.md)
+
 ### Angular 18+ standalone apps
 
 Add the providers in `app.config.ts`. If the app already calls `provideHttpClient`, add `ngXrayInterceptor` to its existing interceptor list.
@@ -24,7 +31,13 @@ export const appConfig: ApplicationConfig = {
 
 ### Angular 12–17 NgModule apps
 
-Add `NgXrayModule.forRoot()` to the root app module. Register `HttpClientModule` once at the root so its interceptors also apply to requests made from lazy-loaded modules.
+Use version `1.0.4` or newer for Angular CLI 12 production builds:
+
+```sh
+npm install ng-xray-vision@1.0.4
+```
+
+Add `NgXrayModule.forRoot()` to the root app module. Register `HttpClientModule` once at the root so its interceptors also apply to requests made from lazy-loaded modules. A standard Angular CLI AOT build links the dependency without a manual `@angular/compiler` import or a custom ngcc command.
 
 ```ts
 import { HttpClientModule } from '@angular/common/http';
@@ -100,7 +113,13 @@ npm ci
 npm ci --prefix tools/angular12
 npm run build:package
 npm pack ./dist/ng-xray --pack-destination ./dist/ng-xray
-node tools/angular12/smoke.mjs dist/ng-xray/ng-xray-vision-1.0.3.tgz
-node tools/angular12/smoke.mjs dist/ng-xray/ng-xray-vision-1.0.3.tgz --production
-npm publish ./dist/ng-xray/ng-xray-vision-1.0.3.tgz --access public
+node tools/angular12/smoke.mjs dist/ng-xray/ng-xray-vision-1.0.4.tgz
+```
+
+The smoke test installs the tarball into a temporary Angular CLI 12.2 app with Angular 12.2.17 and RxJS 6.6.7, runs a production AOT build, and serves the built app on localhost. It checks HTTP capture, overlay interaction, and the default production opt-out.
+
+Publish the verified tarball:
+
+```sh
+npm publish ./dist/ng-xray/ng-xray-vision-1.0.4.tgz --access public
 ```
