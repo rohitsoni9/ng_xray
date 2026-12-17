@@ -5,20 +5,34 @@ import { NgXrayModule } from 'ng-xray-vision/ngmodule';
 
 interface Customers {
   data: { items: { customerName: string }[] };
+  counts: { open: number };
+  workItems: { age: number }[];
 }
 
 @Component({
   selector: 'app-root',
-  template: '<button id="customer">{{ customer }}</button>',
+  template: `
+    <button id="customer">{{ customer }}</button>
+    <span id="open-count">{{ openCount }}</span>
+    <span id="age-count" [ngXraySource]="workItems" ngXrayDerivation="Age 7 and below">
+      {{ ageCount }}
+    </span>
+  `,
 })
 class AppComponent implements OnInit {
   customer = '';
+  openCount?: number;
+  ageCount?: number;
+  workItems?: Customers['workItems'];
 
   constructor(private readonly http: HttpClient) {}
 
   ngOnInit(): void {
-    this.http.get<Customers>('/api/customers.json').subscribe(({ data }) => {
+    this.http.get<Customers>('/api/customers.json').subscribe(({ data, counts, workItems }) => {
       this.customer = data.items[0].customerName;
+      this.openCount = counts.open;
+      this.workItems = workItems;
+      this.ageCount = workItems.filter(({ age }) => age <= 7).length;
     });
   }
 }

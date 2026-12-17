@@ -109,6 +109,23 @@ async function verify(url, disabled) {
     assert.equal(overlay.querySelector('.path code')?.textContent, 'featuredCustomer.customerName');
     overlay.querySelector('.path button').click();
     assert.equal(overlay.querySelector('.manual-path')?.value, 'featuredCustomer.customerName');
+
+    window.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape' }));
+    overlay.querySelector('.pill').click();
+    const hover = async (id) => {
+      document
+        .querySelector(id)
+        .dispatchEvent(new window.MouseEvent('mousemove', { bubbles: true, composed: true }));
+      await new Promise((done) => window.requestAnimationFrame(done));
+    };
+    await hover('#open-count');
+    assert.equal(overlay.querySelector('.path code')?.textContent, 'counts.open');
+    assert.equal(overlay.querySelector('.value')?.textContent, '278');
+
+    await hover('#age-count');
+    assert.equal(overlay.querySelector('.path code')?.textContent, 'workItems');
+    assert.equal(overlay.querySelector('.value')?.textContent, '4');
+    assert.match(overlay.querySelector('.derivation')?.textContent, /Age 7 and below/);
     if (errors.length) throw errors[0];
   } finally {
     window.close();
@@ -155,7 +172,7 @@ try {
     const url = `http://127.0.0.1:${server.address().port}/`;
     await verify(url, false);
     console.log(
-      'Angular CLI 12 AOT production app: overlay mounted, captured the HTTP response, and inspected both JSON paths',
+      'Angular CLI 12 AOT production app: verified text matches, the exact dashboard count, and the derived count source',
     );
     await verify(`${url}?default`, true);
     console.log(

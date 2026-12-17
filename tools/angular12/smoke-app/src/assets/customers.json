@@ -2,5 +2,7 @@
   "data": {
     "items": [{ "customerName": "Nina Okafor" }]
   },
-  "featuredCustomer": { "customerName": "Nina Okafor" }
+  "featuredCustomer": { "customerName": "Nina Okafor", "senderPhoneNo": "+60-00027800" },
+  "counts": { "open": 278 },
+  "workItems": [{ "age": 1 }, { "age": 2 }, { "age": 3 }, { "age": 7 }, { "age": 8 }]
 }

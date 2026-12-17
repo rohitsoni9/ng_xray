@@ -147,6 +147,11 @@ code {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.derivation {
+  color: #aebfd1;
+  font-size: 11px;
+  margin-top: 4px;
+}
 .match-navigation {
   justify-content: space-between;
   margin-top: 8px;

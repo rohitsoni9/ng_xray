@@ -8,9 +8,13 @@ export interface NgXrayMatch {
   jsonPath: string;
   matchedValue: string | number;
   route: string;
+  derived?: true;
 }
 
-export interface CapturedResponse extends Omit<NgXrayMatch, 'jsonPath' | 'matchedValue'> {
+export interface CapturedResponse extends Omit<
+  NgXrayMatch,
+  'jsonPath' | 'matchedValue' | 'derived'
+> {
   body: unknown;
   timestamp: number;
 }
@@ -23,11 +27,62 @@ interface IndexedValue {
 
 interface HistoryEntry {
   response: CapturedResponse;
-  values?: IndexedValue[];
+  index?: ResponseIndex;
 }
 
-function indexValues(body: unknown): IndexedValue[] {
+interface ResponseIndex {
+  values: IndexedValue[];
+  sources: WeakMap<object, string>;
+}
+
+function normalizeText(text: string): string {
+  return text.trim().replace(/\s+/g, ' ');
+}
+
+// Treat digit sequences as numeric queries even if their formatting cannot be parsed.
+// They must never match fragments of phone numbers, identifiers, or larger numbers.
+const numericText = /^[+\-−]?\p{Nd}[\p{Nd} .,\u066b\u066c'’]*$/u;
+
+function parseDisplayNumber(text: string, locale?: string): number | undefined {
+  let formatter: Intl.NumberFormat;
+  try {
+    formatter = new Intl.NumberFormat(locale, { maximumFractionDigits: 20 });
+  } catch {
+    formatter = new Intl.NumberFormat(undefined, { maximumFractionDigits: 20 });
+  }
+  const parts = formatter.formatToParts(12345.6);
+  const decimal = parts.find(({ type }) => type === 'decimal')?.value ?? '.';
+  const group = parts.find(({ type }) => type === 'group')?.value.replace(/\s/g, ' ');
+  const [whole, fraction, extra] = text.replace(/^−/, '-').split(decimal);
+  const ungrouped = group ? whole.split(group).join('') : whole;
+  if (
+    extra !== undefined ||
+    !/^[+-]?(?:0|[1-9]\d*)$/.test(ungrouped) ||
+    (fraction !== undefined && !/^\d+$/.test(fraction))
+  ) {
+    return undefined;
+  }
+
+  const value = Number(fraction === undefined ? ungrouped : `${ungrouped}.${fraction}`);
+  if (!Number.isFinite(value) || Math.abs(value) > Number.MAX_SAFE_INTEGER) {
+    return undefined;
+  }
+  if (whole !== ungrouped) {
+    const formattedWhole = formatter
+      .formatToParts(value)
+      .filter(({ type }) => type === 'integer' || type === 'group')
+      .map(({ value }) => value.replace(/\s/g, ' '))
+      .join('');
+    if (whole.replace(/^[+-]/, '') !== formattedWhole) {
+      return undefined;
+    }
+  }
+  return value;
+}
+
+function indexResponse(body: unknown): ResponseIndex {
   const values: IndexedValue[] = [];
+  const sources = new WeakMap<object, string>();
   const ancestors = new WeakSet<object>();
   type Frame = { value: unknown; path: string } | { leave: object };
   const stack: Frame[] = [{ value: body, path: '' }];
@@ -41,11 +96,18 @@ function indexValues(body: unknown): IndexedValue[] {
 
     const { value, path } = frame;
     if (typeof value === 'string' || typeof value === 'number') {
-      values.push({ jsonPath: path || '$', matchedValue: value, text: String(value).trim() });
+      values.push({
+        jsonPath: path || '$',
+        matchedValue: value,
+        text: normalizeText(String(value)),
+      });
       continue;
     }
     if (typeof value !== 'object' || value === null || ancestors.has(value)) {
       continue;
+    }
+    if (!sources.has(value)) {
+      sources.set(value, path || '$');
     }
     ancestors.add(value);
     stack.push({ leave: value });
@@ -68,12 +130,17 @@ function indexValues(body: unknown): IndexedValue[] {
       stack.push({ value: property.value, path: path + segment });
     }
   }
-  return values;
+  return { values, sources };
 }
 
 export class NgXrayHistory {
   private readonly history: HistoryEntry[] = [];
-  private lastLookup?: { text: string; route: string; matches: readonly NgXrayMatch[] };
+  private lastLookup?: {
+    text: string;
+    route: string;
+    locale?: string;
+    matches: readonly NgXrayMatch[];
+  };
 
   constructor(private readonly config: NgXrayConfig) {}
 
@@ -92,45 +159,71 @@ export class NgXrayHistory {
     return this.history.length;
   }
 
-  findMatches(text: string, route: string): readonly NgXrayMatch[] {
-    const query = text.trim();
+  findMatches(text: string, route: string, locale?: string): readonly NgXrayMatch[] {
+    const query = normalizeText(text);
+    const isNumeric = numericText.test(query);
     const minLength = this.config.minTextLength ?? NG_XRAY_DEFAULTS.minTextLength;
-    if (!query || query.length < minLength) {
+    if (!query || (!isNumeric && query.length < minLength)) {
       return [];
     }
-    if (this.lastLookup?.text === query && this.lastLookup.route === route) {
+    if (
+      this.lastLookup?.text === query &&
+      this.lastLookup.route === route &&
+      this.lastLookup.locale === locale
+    ) {
       return this.lastLookup.matches;
     }
 
-    const current: NgXrayMatch[] = [];
-    const other: NgXrayMatch[] = [];
+    const number = isNumeric ? parseDisplayNumber(query, locale) : undefined;
+    const canonical = number === undefined ? undefined : String(number);
+    const ranked: { match: NgXrayMatch; priority: number }[] = [];
 
     for (const entry of this.history) {
       const { method, url, status, durationMs, route: capturedRoute } = entry.response;
-      const matches = capturedRoute === route ? current : other;
-      const exact: NgXrayMatch[] = [];
-      const partial: NgXrayMatch[] = [];
-      entry.values ??= indexValues(entry.response.body);
-      for (const value of entry.values) {
-        if (value.text === query || value.text.includes(query)) {
-          const { jsonPath, matchedValue } = value;
-          (value.text === query ? exact : partial).push({
-            method,
-            url,
-            status,
-            durationMs,
-            route: capturedRoute,
-            jsonPath,
-            matchedValue,
-          });
+      entry.index ??= indexResponse(entry.response.body);
+      for (const value of entry.index.values) {
+        const { jsonPath, matchedValue } = value;
+        const exact = value.text === query;
+        const numericEquivalent =
+          canonical !== undefined && (matchedValue === number || value.text === canonical);
+        if (!exact && !numericEquivalent && (isNumeric || !value.text.includes(query))) {
+          continue;
         }
+        // Exact value outranks a substring. Within either tier, prefer the active route.
+        ranked.push({
+          priority: (exact || numericEquivalent ? 0 : 2) + (capturedRoute === route ? 0 : 1),
+          match: { method, url, status, durationMs, route: capturedRoute, jsonPath, matchedValue },
+        });
       }
-      for (const match of exact) matches.push(match);
-      for (const match of partial) matches.push(match);
     }
 
-    const matches = current.concat(other);
-    this.lastLookup = { text: query, route, matches };
+    const matches = ranked.sort((a, b) => a.priority - b.priority).map(({ match }) => match);
+    this.lastLookup = { text: query, route, locale, matches };
     return matches;
+  }
+
+  findSources(source: object, displayedValue: string, route: string): readonly NgXrayMatch[] {
+    const current: NgXrayMatch[] = [];
+    const other: NgXrayMatch[] = [];
+    for (const entry of this.history) {
+      entry.index ??= indexResponse(entry.response.body);
+      const jsonPath = entry.index.sources.get(source);
+      if (jsonPath === undefined) {
+        continue;
+      }
+      const { method, url, status, durationMs, route: capturedRoute } = entry.response;
+      const matches = capturedRoute === route ? current : other;
+      matches.push({
+        method,
+        url,
+        status,
+        durationMs,
+        route: capturedRoute,
+        jsonPath,
+        matchedValue: displayedValue,
+        derived: true,
+      });
+    }
+    return current.concat(other);
   }
 }

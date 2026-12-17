@@ -1,10 +1,62 @@
 import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
-import { NgXrayRegistryService, ngXrayInterceptor, provideNgXray } from '../public-api';
+import {
+  NgXrayRegistryService,
+  NgXraySourceDirective,
+  ngXrayInterceptor,
+  provideNgXray,
+} from '../public-api';
+
+@Component({
+  imports: [NgXraySourceDirective],
+  template: '<span [ngXraySource]="items" ngXrayDerivation="Age 7 and below">{{ count }}</span>',
+})
+class DerivedCountFixture {
+  readonly items = [{ age: 1 }, { age: 2 }, { age: 3 }, { age: 7 }, { age: 8 }];
+  readonly count = this.items.filter(({ age }) => age <= 7).length;
+}
 
 describe('ng-xray', () => {
+  it('prefers an annotated derived source over an unrelated exact value', async () => {
+    TestBed.configureTestingModule({ providers: [provideNgXray()] });
+    const fixture = TestBed.createComponent(DerivedCountFixture);
+    fixture.detectChanges();
+    document.body.append(fixture.nativeElement);
+    const registry = TestBed.inject(NgXrayRegistryService);
+    const response = { method: 'GET', status: 200, durationMs: 10, timestamp: 0, route: '/' };
+    registry.recordResponse({
+      ...response,
+      url: '/work-items',
+      body: { items: fixture.componentInstance.items },
+    });
+    registry.recordResponse({ ...response, url: '/unrelated', body: { floor: 4 } });
+    await Promise.resolve();
+
+    try {
+      const shadow = document.querySelector('ng-xray-overlay')!.shadowRoot!;
+      shadow.querySelector<HTMLButtonElement>('.pill')!.click();
+      fixture.nativeElement
+        .querySelector('span')
+        .dispatchEvent(new MouseEvent('mousemove', { bubbles: true, composed: true }));
+      await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+      expect(registry.activeMatch()).toEqual(
+        expect.objectContaining({
+          url: '/work-items',
+          jsonPath: 'items',
+          matchedValue: '4',
+          derived: true,
+        }),
+      );
+      expect(shadow.querySelector('.derivation')?.textContent).toContain('Age 7 and below');
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    } finally {
+      fixture.nativeElement.remove();
+    }
+  });
+
   it('mounts once, captures JSON and locks the hovered match without delivering the click', async () => {
     TestBed.configureTestingModule({
       providers: [

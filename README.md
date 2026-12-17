@@ -8,6 +8,20 @@ ng-xray is a runtime inspector for Angular 12+ apps, packaged on npm as `ng-xray
 
 [Watch the demo walkthrough](docs/media/ng-xray-demo.mp4) · [Package setup and configuration](projects/ng-xray/README.md) · [Changelog](projects/ng-xray/CHANGELOG.md)
 
+## Dashboard counts
+
+**Raw counts match whole API values.** Selecting `278` can match a count of `278`, and exact values appear ahead of text fragments.
+
+**Calculated counts can point to their source collection.** For a value produced by filtering or grouping API data, bind the original collection on the element that displays the result:
+
+```html
+<strong [ngXraySource]="workItems" ngXrayDerivation="Count of items aged 7 days or less">
+  {{ sevenAndBelow }}
+</strong>
+```
+
+The overlay displays the collection's endpoint and JSON path, with the result labeled **Derived from API data**. See the [derived value setup](projects/ng-xray/README.md#trace-a-derived-value) for standalone and NgModule imports.
+
 ## Run the demo
 
 Use a Node.js version supported by the workspace CLI, such as **24.15+ on the 24.x line**. From the repository root, run:
@@ -69,13 +83,13 @@ npm run build:package
 npx ng build demo
 npx ng test --watch=false
 npm pack ./dist/ng-xray --pack-destination ./dist/ng-xray
-node tools/angular12/smoke.mjs dist/ng-xray/ng-xray-vision-1.0.4.tgz
+node tools/angular12/smoke.mjs dist/ng-xray/ng-xray-vision-1.1.0.tgz
 ```
 
 To publish the built package, run this from the workspace root:
 
 ```sh
-npm publish ./dist/ng-xray/ng-xray-vision-1.0.4.tgz --access public
+npm publish ./dist/ng-xray/ng-xray-vision-1.1.0.tgz --access public
 ```
 
 [MIT License](projects/ng-xray/LICENSE)

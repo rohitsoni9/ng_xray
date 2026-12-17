@@ -23,6 +23,9 @@
         <button *ngIf="locked" type="button" (click)="copyPath(match)">Copy</button>
       </div>
       <div class="value" [title]="match.matchedValue">{{ match.matchedValue }}</div>
+      <div *ngIf="derived" class="derivation">
+        Derived from API data<span *ngIf="derivation"> · {{ derivation }}</span>
+      </div>
       <div *ngIf="locked && matches.length > 1" class="match-navigation">
         <button
           type="button"
@@ -47,7 +50,11 @@
         Copy the selected path using your browser's copy command.
       </div>
     </ng-container>
-    <ng-template #noMatch><div>No matching API value</div></ng-template>
+    <ng-template #noMatch>
+      <div>
+        {{ derived ? 'Source data unavailable in captured responses' : 'No matching API value' }}
+      </div>
+    </ng-template>
     <footer>
       <span
         >Route <code>{{ registry.currentRoute() }}</code></span

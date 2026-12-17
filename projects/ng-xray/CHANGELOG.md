@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.0
+
+- Numeric queries match whole values, including single-digit counts and locale-formatted numbers such as `1,234`. A count can no longer match a fragment of a phone number or ID.
+- Exact values rank ahead of text fragments across captured responses. Route and response recency break ties within each match tier.
+- Added `NgXraySourceDirective` for tracing frontend calculations such as filtered dashboard counts to the exact API collection that produced them.
+
 ## 1.0.4
 
 - Fixed Angular CLI 12 production builds skipping the linker for `ng-xray-vision/ngmodule`. The package now preserves Angular’s partial Ivy declarations in its ES2015 bundle.

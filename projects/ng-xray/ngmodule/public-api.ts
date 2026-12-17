@@ -28,9 +28,11 @@ import {
 import { CapturedResponse, NgXrayHistory, NgXrayMatch } from '../src/lib/ng-xray-history';
 import { captureResponses } from '../src/lib/ng-xray-http-capture';
 import { NgXrayOverlayController } from '../src/lib/ng-xray-overlay.controller';
+import { NgXraySourceDirective } from '../src/lib/ng-xray-source.directive';
 
 export { NG_XRAY_CONFIG, NgXrayConfig } from '../src/lib/ng-xray.config';
 export { NgXrayMatch } from '../src/lib/ng-xray-history';
+export { NgXraySourceDirective } from '../src/lib/ng-xray-source.directive';
 
 function state<T>(initial: T) {
   let value = initial;
@@ -69,8 +71,12 @@ class NgModuleRegistry implements OnDestroy {
     this.historyCount.set(this.history.recordResponse(response));
   }
 
-  findMatches(text: string): readonly NgXrayMatch[] {
-    return this.history.findMatches(text, this.currentRoute());
+  findMatches(text: string, locale?: string): readonly NgXrayMatch[] {
+    return this.history.findMatches(text, this.currentRoute(), locale);
+  }
+
+  findSources(source: object, displayedValue: string): readonly NgXrayMatch[] {
+    return this.history.findSources(source, displayedValue, this.currentRoute());
   }
 
   ngOnDestroy(): void {
@@ -133,7 +139,8 @@ const mounted = new WeakSet<ApplicationRef>();
 
 @NgModule({
   imports: [CommonModule],
-  declarations: [ɵNgModuleOverlay],
+  declarations: [ɵNgModuleOverlay, NgXraySourceDirective],
+  exports: [NgXraySourceDirective],
 })
 export class NgXrayModule implements OnDestroy {
   private destroyed = false;

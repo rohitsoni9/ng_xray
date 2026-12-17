@@ -1,6 +1,14 @@
 # ng-xray-vision
 
-ng-xray Vision provides the ng-xray overlay for inspecting API-backed UI text in Angular 12+ apps. Hover over rendered text to see the matching JSON path and value, HTTP method, endpoint, response status, latency, and active route. The overlay mounts automatically with no component, template, or model changes.
+**Find the API source behind an Angular screen.**
+
+Hover over rendered text to see its endpoint, HTTP status, latency, JSON path, and active route. Lock a match to copy its path or compare other candidates. The overlay mounts from your app configuration.
+
+| What you inspect                  | What the overlay can show                                                             |
+| --------------------------------- | ------------------------------------------------------------------------------------- |
+| A raw count such as `278`         | The complete matching number and its JSON path                                        |
+| A formatted count such as `1,234` | The corresponding raw numeric value, using the element's language for formatting      |
+| A calculated count such as `4`    | The annotated API collection that feeds the calculation, plus an optional description |
 
 ## Install
 
@@ -63,7 +71,7 @@ Pass options to `provideNgXray({ … })` or `NgXrayModule.forRoot({ … })`.
 | `hotkey`        | `'Alt+X'`                                         | Toggles inspection. Combine a key with any of `Alt`, `Ctrl`, `Meta`, and `Shift`.                         |
 | `maxHistory`    | `50`                                              | Caps the number of incoming JSON responses held in browser memory. Use `0` to skip capture.               |
 | `ignoreUrls`    | URLs with an `assets` or `analytics` path segment | Replaces the default filter. Strings match literal substrings. Regular expressions match the request URL. |
-| `minTextLength` | `2`                                               | Minimum length of trimmed text to match.                                                                  |
+| `minTextLength` | `2`                                               | Minimum length of normalized text. Whole-number queries also support single-digit counts.                 |
 
 ## Controls
 
@@ -73,7 +81,28 @@ Pass options to `provideNgXray({ … })` or `NgXrayModule.forRoot({ … })`.
 - When a locked value has multiple matches, use **Previous** and **Next** to compare their endpoints and paths. **Copy** uses the selected match.
 - Press **Esc** to exit inspection.
 
-ng-xray matches trimmed DOM text against string and number values from recent Angular `HttpClient` JSON responses. It prioritizes responses captured on the active route, then newer responses. Duplicate values can yield multiple matches, and formatted or combined text may have no match. JSON error responses are also searchable, so a displayed validation message can be traced to a failed request and its HTTP status.
+ng-xray normalizes whitespace in rendered text and searches recent Angular `HttpClient` JSON responses. A numeric query matches a whole value. Exact matches come first across all responses, with the active route and response recency used to break ties. JSON error responses are searchable too.
+
+## Trace a derived value
+
+An app might receive five work items and display **4** after filtering them by age. Bind the original array to the element that displays the count:
+
+```ts
+// Keep the array reference from the captured response.
+this.workItems = response.data.items;
+this.sevenAndBelow = this.workItems.filter((item) => item.age <= 7).length;
+```
+
+```html
+<strong [ngXraySource]="workItems" ngXrayDerivation="Count of items aged 7 days or less">
+  {{ sevenAndBelow }}
+</strong>
+```
+
+- **Standalone component:** import `NgXraySourceDirective` from `ng-xray-vision` and add it to the component's `imports`.
+- **NgModule component:** use the directive exported by `NgXrayModule`. In a feature module, import `NgXrayModule` there and keep `NgXrayModule.forRoot()` at the app root.
+
+The inspector labels the result **Derived from API data** and shows the recorded endpoint and source path, such as `data.items`. Copy gives you the source path. Use the original response object or array as the input so the inspector can locate it by reference. If its response was ignored, was evicted, or is still loading, the inspector shows that the source is unavailable.
 
 ## Enable inspection on QA builds
 
@@ -113,7 +142,7 @@ npm ci
 npm ci --prefix tools/angular12
 npm run build:package
 npm pack ./dist/ng-xray --pack-destination ./dist/ng-xray
-node tools/angular12/smoke.mjs dist/ng-xray/ng-xray-vision-1.0.4.tgz
+node tools/angular12/smoke.mjs dist/ng-xray/ng-xray-vision-1.1.0.tgz
 ```
 
 The smoke test installs the tarball into a temporary Angular CLI 12.2 app with Angular 12.2.17 and RxJS 6.6.7, runs a production AOT build, and serves the built app on localhost. It checks HTTP capture, overlay interaction, and the default production opt-out.
@@ -121,5 +150,5 @@ The smoke test installs the tarball into a temporary Angular CLI 12.2 app with A
 Publish the verified tarball:
 
 ```sh
-npm publish ./dist/ng-xray/ng-xray-vision-1.0.4.tgz --access public
+npm publish ./dist/ng-xray/ng-xray-vision-1.1.0.tgz --access public
 ```

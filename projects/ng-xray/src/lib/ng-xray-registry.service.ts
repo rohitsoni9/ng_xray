@@ -34,7 +34,11 @@ export class NgXrayRegistryService {
     this.count.set(this.history.recordResponse(response));
   }
 
-  findMatches(text: string): readonly NgXrayMatch[] {
-    return this.history.findMatches(text, this.currentRoute());
+  findMatches(text: string, locale?: string): readonly NgXrayMatch[] {
+    return this.history.findMatches(text, this.currentRoute(), locale);
+  }
+
+  findSources(source: object, displayedValue: string): readonly NgXrayMatch[] {
+    return this.history.findSources(source, displayedValue, this.currentRoute());
   }
 }

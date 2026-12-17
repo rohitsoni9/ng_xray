@@ -1,12 +1,14 @@
 import type { ChangeDetectorRef, NgZone } from '@angular/core';
 import type { NgXrayMatch } from './ng-xray-history';
+import { getSourceBinding } from './ng-xray-source.directive';
 
 interface OverlayRegistry {
   isInspecting: (() => boolean) & { set(value: boolean): void };
   activeMatch: (() => NgXrayMatch | null) & { set(value: NgXrayMatch | null): void };
   historyCount(): number;
   currentRoute(): string;
-  findMatches(text: string): readonly NgXrayMatch[];
+  findMatches(text: string, locale?: string): readonly NgXrayMatch[];
+  findSources(source: object, displayedValue: string): readonly NgXrayMatch[];
 }
 
 export class NgXrayOverlayController {
@@ -15,6 +17,8 @@ export class NgXrayOverlayController {
   copyStatus: 'idle' | 'copied' | 'manual' = 'idle';
   matches: readonly NgXrayMatch[] = [];
   matchIndex = 0;
+  derived = false;
+  derivation?: string;
 
   private readonly window: Window;
   private readonly keys: string[];
@@ -203,7 +207,17 @@ export class NgXrayOverlayController {
       const text = target.matches('input:not([type="password"]), textarea, select')
         ? (target as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement).value
         : (element.innerText ?? element.textContent ?? '');
-      this.matches = this.registry.findMatches(text);
+      const locale = target.closest('[lang]')?.getAttribute('lang') || undefined;
+      const binding = getSourceBinding(target);
+      this.derived = binding !== undefined;
+      this.derivation = binding?.ngXrayDerivation;
+      if (binding) {
+        this.matches = binding.ngXraySource
+          ? this.registry.findSources(binding.ngXraySource, text.trim())
+          : [];
+      } else {
+        this.matches = this.registry.findMatches(text, locale);
+      }
       this.matchIndex = 0;
       this.registry.activeMatch.set(this.matches[0] ?? null);
       this.hasTarget = true;
@@ -216,6 +230,8 @@ export class NgXrayOverlayController {
     this.target = undefined;
     this.matches = [];
     this.matchIndex = 0;
+    this.derived = false;
+    this.derivation = undefined;
     this.hasTarget = false;
     this.registry.activeMatch.set(null);
     this.copyStatus = 'idle';
