@@ -1,0 +1,9 @@
+{
+  "data": {
+    "items": [
+      { "customerName": "Asha Patel", "company": "Northstar Studio", "openOrders": 12 },
+      { "customerName": "Mateo Rivera", "company": "Cedar & Vale", "openOrders": 27 },
+      { "customerName": "Nina Okafor", "company": "Fieldwork Labs", "openOrders": 35 }
+    ]
+  }
+}

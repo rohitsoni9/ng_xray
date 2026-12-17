@@ -1,0 +1,26 @@
+{
+  "name": "ng-xray",
+  "version": "0.1.0",
+  "description": "A zero-touch runtime UI and API response inspector for Angular applications.",
+  "keywords": [
+    "angular",
+    "devtools",
+    "inspector",
+    "api",
+    "overlay",
+    "xray",
+    "debug"
+  ],
+  "license": "MIT",
+  "author": "Rohit Soni",
+  "peerDependencies": {
+    "@angular/core": ">=18.0.0",
+    "@angular/common": ">=18.0.0",
+    "@angular/router": ">=18.0.0",
+    "rxjs": ">=7.4.0 <8"
+  },
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/public-api.ts"
+  }
+}

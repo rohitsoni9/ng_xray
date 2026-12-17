@@ -1,0 +1,134 @@
+:host {
+  all: initial;
+  position: fixed !important;
+  inset: 0 !important;
+  display: block !important;
+  z-index: 2147483647 !important;
+  pointer-events: none !important;
+  color: #edf5ff;
+  font:
+    13px/1.45 system-ui,
+    sans-serif;
+  color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: #233448;
+  border: 1px solid #40556c;
+  border-radius: 6px;
+  padding: 2px 8px;
+  cursor: pointer;
+}
+
+button:focus-visible {
+  outline: 2px solid #52edc2;
+  outline-offset: 3px;
+}
+
+.pill {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 999px;
+  padding: 7px 10px;
+  background: #101b29;
+  box-shadow: 0 4px 16px #0005;
+  pointer-events: auto;
+  font-weight: 650;
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #899caf;
+}
+.dot.active {
+  background: #52edc2;
+  box-shadow: 0 0 8px #52edc280;
+}
+.count {
+  border-radius: 12px;
+  padding: 0 6px;
+  background: #26384b;
+}
+
+.outline {
+  position: fixed;
+  outline: 2px solid #10cda0;
+  background: #10cda015;
+  pointer-events: none;
+}
+
+.tooltip {
+  position: fixed;
+  width: max-content;
+  max-width: min(360px, calc(100vw - 20px));
+  max-height: calc(100vh - 20px);
+  overflow: auto;
+  border: 1px solid #40556c;
+  border-radius: 10px;
+  background: #101b29;
+  padding: 10px 12px;
+  box-shadow: 0 8px 28px #0006;
+}
+
+.tooltip.locked {
+  pointer-events: auto;
+}
+.request,
+.path,
+footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.request {
+  white-space: nowrap;
+}
+.endpoint {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.method {
+  color: #69f4ce;
+  background: #1b373b;
+  border-radius: 4px;
+  padding: 1px 5px;
+}
+.path {
+  justify-content: space-between;
+  margin: 8px 0 4px;
+}
+code {
+  font:
+    12px/1.45 ui-monospace,
+    monospace;
+  overflow-wrap: anywhere;
+}
+.path code {
+  color: #a8dbff;
+}
+.value {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+footer {
+  justify-content: space-between;
+  color: #aebfd1;
+  font-size: 11px;
+  margin-top: 8px;
+}

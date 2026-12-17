@@ -1,0 +1,36 @@
+main {
+  max-width: 680px;
+  margin: 12vh auto 100px;
+  padding: 0 24px;
+}
+
+h1 {
+  font-size: clamp(2rem, 6vw, 3.5rem);
+  line-height: 1;
+  letter-spacing: -0.05em;
+}
+p {
+  max-width: 58ch;
+  color: #41566b;
+}
+kbd {
+  border: 1px solid #bdcbd8;
+  border-radius: 5px;
+  padding: 2px 5px;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  background: white;
+  margin-top: 28px;
+}
+th,
+td {
+  text-align: left;
+  padding: 12px;
+  border-bottom: 1px solid #d9e4eb;
+}
+th {
+  background: #e8eff5;
+  color: #294057;
+}

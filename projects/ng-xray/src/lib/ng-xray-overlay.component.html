@@ -1,0 +1,47 @@
+@if (hasTarget() && registry.isInspecting()) {
+  <div class="outline" aria-hidden="true"></div>
+  <section class="tooltip" [class.locked]="locked()" aria-label="ng-xray inspection result">
+    @if (registry.activeMatch(); as match) {
+      <div class="request">
+        <strong class="method">{{ match.method }}</strong>
+        <span class="endpoint" [title]="match.url">{{ endpoint(match.url) }}</span>
+        <span>{{ match.status }} · {{ match.durationMs.toFixed(0) }} ms</span>
+      </div>
+      <div class="path">
+        <code>{{ match.jsonPath }}</code>
+        @if (locked()) {
+          <button type="button" (click)="copyPath(match.jsonPath)">Copy</button>
+        }
+      </div>
+      <div class="value" [title]="match.matchedValue">{{ match.matchedValue }}</div>
+      @if (copyStatus()) {
+        <div role="status">{{ copyStatus() }}</div>
+      }
+    } @else {
+      <div>No matching API value</div>
+    }
+    <footer>
+      <span
+        >Route <code>{{ registry.currentRoute() }}</code></span
+      >
+      @if (locked()) {
+        <button type="button" (click)="unlock()">Unlock</button>
+      } @else {
+        <span>Click to lock</span>
+      }
+    </footer>
+  </section>
+}
+<button
+  type="button"
+  class="pill"
+  [attr.aria-pressed]="registry.isInspecting()"
+  [title]="'Toggle inspection (' + hotkey + ')'"
+  (click)="toggle()"
+>
+  <span class="dot" [class.active]="registry.isInspecting()" aria-hidden="true"></span>
+  ng-xray
+  <span class="count" [attr.aria-label]="registry.historyCount() + ' captured responses'">
+    {{ registry.historyCount() }}
+  </span>
+</button>
