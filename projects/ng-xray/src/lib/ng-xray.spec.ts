@@ -23,7 +23,10 @@ describe('ng-xray', () => {
     const overlays = document.querySelectorAll('ng-xray-overlay');
     expect(overlays.length).toBe(1);
     const shadow = overlays[0].shadowRoot!;
-    const body = { data: { items: [{ customerName: 'Ada Lovelace' }] } };
+    const body = {
+      data: { items: [{ customerName: 'Ada Lovelace' }] },
+      featured: { name: 'Ada Lovelace' },
+    };
     http.get('/api/customers').subscribe((received) => expect(received).toBe(body));
     backend.expectOne('/api/customers').flush(body);
     expect(registry.historyCount()).toBe(1);
@@ -40,12 +43,70 @@ describe('ng-xray', () => {
       target.dispatchEvent(click);
       expect(click.defaultPrevented).toBe(true);
       expect(shadow.querySelector('.tooltip.locked')).toBeTruthy();
+      const previous = shadow.querySelector<HTMLButtonElement>('[aria-label="Previous match"]')!;
+      const next = shadow.querySelector<HTMLButtonElement>('[aria-label="Next match"]')!;
+      expect(previous.disabled).toBe(true);
+      next.click();
+      await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+      expect(registry.activeMatch()?.jsonPath).toBe('featured.name');
+      expect(shadow.querySelector('.match-navigation')?.textContent).toContain('Match 2 of 2');
+      expect(next.disabled).toBe(true);
+
+      shadow.querySelector<HTMLButtonElement>('.path button')!.click();
+      await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+      const copyField = shadow.querySelector<HTMLInputElement>('input[aria-label="JSON path"]')!;
+      expect(copyField.readOnly).toBe(true);
+      expect(copyField.value).toBe('featured.name');
+      expect(copyField.selectionStart).toBe(0);
+      expect(copyField.selectionEnd).toBe(copyField.value.length);
+
+      previous.click();
+      await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+      expect(shadow.querySelector('.path')?.textContent).toContain('data.items[0].customerName');
+      expect(shadow.querySelector('.manual-path')).toBeNull();
       window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
       expect(shadow.querySelector('.tooltip')).toBeNull();
     } finally {
       target.remove();
       backend.verify();
     }
+  });
+
+  it('indexes JSON error responses while preserving the error and skipping HTML and network failures', () => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(withInterceptors([ngXrayInterceptor])),
+        provideHttpClientTesting(),
+      ],
+    });
+    const http = TestBed.inject(HttpClient);
+    const backend = TestBed.inject(HttpTestingController);
+    const registry = TestBed.inject(NgXrayRegistryService);
+    const body = { errors: [{ message: 'Invalid customer name' }] };
+
+    const onError = vi.fn();
+    http.post('/api/customers', {}).subscribe({ error: onError });
+    backend.expectOne('/api/customers').flush(body, {
+      status: 422,
+      statusText: 'Unprocessable Content',
+      headers: { 'Content-Type': 'application/problem+json' },
+    });
+    expect(onError).toHaveBeenCalledWith(expect.objectContaining({ status: 422, error: body }));
+    expect(registry.findMatches('Invalid customer name')).toEqual([
+      expect.objectContaining({ method: 'POST', status: 422, jsonPath: 'errors[0].message' }),
+    ]);
+
+    http.get('/api/html').subscribe({ error: onError });
+    backend.expectOne('/api/html').flush('<h1>Service unavailable</h1>', {
+      status: 503,
+      statusText: 'Service Unavailable',
+      headers: { 'Content-Type': 'text/html' },
+    });
+    http.get('/api/network').subscribe({ error: onError });
+    backend.expectOne('/api/network').error(new ProgressEvent('error'));
+    expect(onError).toHaveBeenCalledTimes(3);
+    expect(registry.historyCount()).toBe(1);
+    backend.verify();
   });
 
   it('keeps array and shared-object paths, skips cycles, and honors the history cap', () => {

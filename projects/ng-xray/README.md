@@ -37,10 +37,27 @@ Pass options to `provideNgXray({ … })`.
 
 - Select the floating badge or press **Alt+X** to toggle inspection.
 - Hover an element to see the first matching value.
-- **Click** an element to lock the result, then use **Copy** to copy its JSON path or **Unlock** to resume inspection.
+- **Click or tap** an element to lock the result, then use **Copy** to copy its JSON path or **Unlock** to resume inspection.
+- When a locked value has multiple matches, use **Previous** and **Next** to compare their endpoints and paths. **Copy** uses the selected match.
 - Press **Esc** to exit inspection.
 
-ng-xray matches trimmed DOM text against string and number values from recent Angular `HttpClient` JSON responses. It prioritizes responses captured on the active route, then newer responses. Duplicate values can yield multiple matches, and formatted or combined text may have no match. The result is inferred from text and response history.
+ng-xray matches trimmed DOM text against string and number values from recent Angular `HttpClient` JSON responses. It prioritizes responses captured on the active route, then newer responses. Duplicate values can yield multiple matches, and formatted or combined text may have no match. JSON error responses are also searchable, so a displayed validation message can be traced to a failed request and its HTTP status.
+
+## Enable inspection on QA builds
+
+Optimized Angular builds keep inspection off by default. To enable it in a dedicated QA deployment, pass your environment's QA flag when registering the provider:
+
+```ts
+provideNgXray({ onlyDevMode: !environment.qa, maxHistory: 100 });
+```
+
+Set `environment.qa` to `true` in the QA build configuration and `false` in public production. Use `ignoreUrls` to exclude endpoints whose payloads should stay out of the inspector. Custom URL filters replace the defaults.
+
+## Browser support
+
+The overlay targets the Chrome, Edge, Firefox, and Safari versions supported by your Angular release. On touch devices, tap an element to lock its result. [Angular browser compatibility](https://angular.dev/reference/versions#browser-support)
+
+**Copy** uses the Clipboard API when the browser permits it. If access is unavailable or denied, the overlay selects the exact JSON path in a read-only field for manual copy. [Clipboard API requirements](https://developer.mozilla.org/en-US/docs/Web/API/Clipboard/writeText)
 
 ## Run the workspace demo
 
@@ -52,7 +69,8 @@ npx ng serve demo
 1. Open [the Customers demo](http://localhost:4200/customers). The ng-xray badge counts one captured response.
 2. Press **Alt+X** or select the badge. Hover **Nina Okafor** to see `GET /api/customers.json`, HTTP `200`, the measured latency, `data.items[2].customerName`, and route `/customers`.
 3. Click **Nina Okafor**, then move the pointer to a different row. The tooltip stays on Nina.
-4. Select **Copy** and look for **Copied**. Paste into a text field to verify the exact path. Use **Unlock** to return to hover inspection or **Esc** to exit.
+4. Select **Next** to see `featuredCustomer.customerName`, then **Previous** to return to the table's match.
+5. Select **Copy** and paste into a text field to verify the exact path. Use **Unlock** to return to hover inspection or **Esc** to exit.
 
 ## Verify and publish
 
@@ -60,5 +78,5 @@ npx ng serve demo
 npx ng build ng-xray
 cd dist/ng-xray
 npm pack
-npm publish ./ng-xray-vision-0.1.0.tgz --access public
+npm publish ./ng-xray-vision-1.0.0.tgz --access public
 ```

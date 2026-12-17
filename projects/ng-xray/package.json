@@ -1,6 +1,6 @@
 {
   "name": "ng-xray-vision",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "A zero-touch runtime UI and API response inspector for Angular applications.",
   "keywords": [
     "angular",

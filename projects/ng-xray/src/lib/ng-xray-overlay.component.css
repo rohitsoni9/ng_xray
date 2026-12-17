@@ -33,6 +33,11 @@ button:focus-visible {
   outline-offset: 3px;
 }
 
+button:disabled {
+  opacity: 0.48;
+  cursor: default;
+}
+
 .pill {
   position: fixed;
   right: 18px;
@@ -89,6 +94,7 @@ button:focus-visible {
 }
 .request,
 .path,
+.match-navigation,
 footer {
   display: flex;
   align-items: center;
@@ -96,6 +102,9 @@ footer {
 }
 .request {
   white-space: nowrap;
+}
+.error-status {
+  color: #ffb2a9;
 }
 .endpoint {
   min-width: 0;
@@ -121,10 +130,26 @@ code {
 .path code {
   color: #a8dbff;
 }
+.manual-path {
+  min-width: 0;
+  flex: 1;
+  color: #a8dbff;
+  background: #233448;
+  border: 1px solid #40556c;
+  border-radius: 6px;
+  padding: 3px 6px;
+  font:
+    12px/1.45 ui-monospace,
+    monospace;
+}
 .value {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+.match-navigation {
+  justify-content: space-between;
+  margin-top: 8px;
 }
 footer {
   justify-content: space-between;

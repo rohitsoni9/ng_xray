@@ -52,6 +52,8 @@ export const appConfig: ApplicationConfig = {
 
 By default, the inspector runs only in Angular development mode and keeps the latest 50 browser JSON responses in memory. Matches are inferred from DOM text, so repeated or formatted values can be ambiguous. See the [package README](projects/ng-xray/README.md#configuration) for all options.
 
+For QA, lock repeated text and use **Previous** or **Next** to compare candidate matches. Try it with **Nina Okafor** in the demo. Failed JSON responses can also be matched to visible validation messages. See the package guide for [QA build setup](projects/ng-xray/README.md#enable-inspection-on-qa-builds) and [browser compatibility](projects/ng-xray/README.md#browser-support).
+
 ## Build, test, and pack
 
 Run from the repository root:
@@ -67,7 +69,7 @@ npm pack
 To publish the built package, run this from `dist/ng-xray`:
 
 ```sh
-npm publish ./ng-xray-vision-0.1.0.tgz --access public
+npm publish ./ng-xray-vision-1.0.0.tgz --access public
 ```
 
 [MIT License](projects/ng-xray/LICENSE)

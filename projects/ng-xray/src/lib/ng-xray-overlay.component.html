@@ -5,17 +5,46 @@
       <div class="request">
         <strong class="method">{{ match.method }}</strong>
         <span class="endpoint" [title]="match.url">{{ endpoint(match.url) }}</span>
-        <span>{{ match.status }} · {{ match.durationMs.toFixed(0) }} ms</span>
+        <span [class.error-status]="match.status >= 400">
+          {{ match.status }} · {{ match.durationMs.toFixed(0) }} ms
+        </span>
       </div>
       <div class="path">
-        <code>{{ match.jsonPath }}</code>
+        @if (copyStatus() === 'manual') {
+          <input class="manual-path" aria-label="JSON path" [value]="match.jsonPath" readonly />
+        } @else {
+          <code>{{ match.jsonPath }}</code>
+        }
         @if (locked()) {
-          <button type="button" (click)="copyPath(match.jsonPath)">Copy</button>
+          <button type="button" (click)="copyPath(match)">Copy</button>
         }
       </div>
       <div class="value" [title]="match.matchedValue">{{ match.matchedValue }}</div>
-      @if (copyStatus()) {
-        <div role="status">{{ copyStatus() }}</div>
+      @if (locked() && matches.length > 1) {
+        <div class="match-navigation">
+          <button
+            type="button"
+            aria-label="Previous match"
+            [disabled]="matchIndex === 0"
+            (click)="selectMatch(matchIndex - 1)"
+          >
+            Previous
+          </button>
+          <span aria-live="polite">Match {{ matchIndex + 1 }} of {{ matches.length }}</span>
+          <button
+            type="button"
+            aria-label="Next match"
+            [disabled]="matchIndex === matches.length - 1"
+            (click)="selectMatch(matchIndex + 1)"
+          >
+            Next
+          </button>
+        </div>
+      }
+      @if (copyStatus() === 'copied') {
+        <div role="status">Copied</div>
+      } @else if (copyStatus() === 'manual') {
+        <div role="status">Copy the selected path using your browser's copy command.</div>
       }
     } @else {
       <div>No matching API value</div>
@@ -27,7 +56,7 @@
       @if (locked()) {
         <button type="button" (click)="unlock()">Unlock</button>
       } @else {
-        <span>Click to lock</span>
+        <span>Click or tap to lock</span>
       }
     </footer>
   </section>
